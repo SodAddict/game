@@ -3,6 +3,8 @@ const THEMES = window.THEMES;
 const LAYOUT = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
 const PARTS = 10;
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+// empreinte du fichier : si le CDN servait un fichier modifié, le navigateur refuserait de l'exécuter
+const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const PREFIX = 'nblab-pendu-';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -11,7 +13,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const norm = s => String(s).replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/[’`]/g, "'")
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 const isL = c => c >= 'A' && c <= 'Z';
-const pts = n => n + (Math.abs(n) > 1 ? ' pts' : ' pt');
+const pts = v => { const n = Math.trunc(+v) || 0; return n + (Math.abs(n) > 1 ? ' pts' : ' pt'); };
 const cleanName = s => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 16);
 
 /* ---------- état ----------
@@ -210,7 +212,7 @@ function renderPlay() {
   });
   $('guessRow').hidden = online() && !mineTurn && !g.over;
   $('wguess').disabled = $('wgo').disabled = locked;
-  $('wrong').innerHTML = g.wrong.length ? `Lettres ratées : <b>${g.wrong.join(' ')}</b>` : '';
+  $('wrong').innerHTML = g.wrong.length ? `Lettres ratées : <b>${esc(g.wrong.join(' '))}</b>` : '';
   $('log').innerHTML = g.log.slice(-4).reverse().map(l => `<li>${esc(l)}</li>`).join('');
 
   $('scores').innerHTML = S.players.map((p, i) => {
@@ -447,6 +449,8 @@ function loadPeer() {
   return new Promise((res, rej) => {
     const sc = document.createElement('script');
     sc.src = PEER_LIB;
+    sc.integrity = PEER_SRI;
+    sc.crossOrigin = 'anonymous';
     sc.onload = res;
     sc.onerror = () => rej(new Error('lib'));
     document.head.appendChild(sc);
@@ -539,6 +543,46 @@ function hostConn(conn) {
   conn.on('error', drop);
 }
 
+/* ---------- un invité ne fait pas confiance à ce que l'hôte envoie ----------
+   Tout est revérifié (types, bornes, lettres A-Z, numéros de joueurs) avant affichage :
+   un hôte au jeu modifié ne peut ni injecter de code ni faire planter la page des invités. */
+const num = (v, d = 0) => Number.isFinite(+v) ? Math.trunc(+v) : d;
+const str = (v, n) => String(v ?? '').slice(0, n);
+function cleanMsg(m) {
+  if (!m || typeof m !== 'object') return null;
+  const text = str(m.text, 220);
+  return text ? {from: m.from == null ? null : str(m.from, 16), text, at: num(m.at)} : null;
+}
+function cleanState(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.players)) return null;
+  const players = s.players.slice(0, 10).map(p => ({name: cleanName(p && p.name) || '?', score: num(p && p.score), off: !!(p && p.off)}));
+  if (!players.length) return null;
+  const pi = v => { const i = num(v, -1); return i >= 0 && i < players.length ? i : -1; };
+  const set = s.settings || {};
+  const settings = {lives: [6, 8, 10].includes(+set.lives) ? +set.lives : 8, laps: [1, 2, 3].includes(+set.laps) ? +set.laps : 1, keep: !!set.keep};
+  const screen = ['setup', 'choose', 'play', 'end'].includes(s.screen) ? s.screen : 'setup';
+  const letters = a => Array.isArray(a) ? [...new Set(a.map(String).filter(x => /^[A-Z]$/.test(x)))] : [];
+  let g = null;
+  if (s.g && typeof s.g === 'object') {
+    const G = s.g, guessers = (Array.isArray(G.guessers) ? G.guessers : []).slice(0, 10).map(pi).filter(i => i >= 0);
+    if (guessers.length) {
+      const delta = {};
+      for (const [k, v] of Object.entries(G.delta && typeof G.delta === 'object' ? G.delta : {})) { const i = pi(k); if (i >= 0) delta[i] = num(v); }
+      const leader = pi(G.leader), over = G.over === 'win' || G.over === 'lose' ? G.over : null;
+      g = {raw: str(G.raw, 30), word: str(G.word, 30).replace(/[^A-Z*' -]/g, ''), theme: str(G.theme, 40), hint: str(G.hint, 60),
+        custom: !!G.custom && leader >= 0, leader, guessers, turn: Math.min(Math.max(0, num(G.turn)), guessers.length - 1),
+        found: letters(G.found), wrong: letters(G.wrong), errors: Math.min(Math.max(0, num(G.errors)), settings.lives),
+        over, winner: over === 'win' ? (pi(G.winner) >= 0 ? pi(G.winner) : guessers[0]) : -1, delta,
+        log: (Array.isArray(G.log) ? G.log : []).slice(-10).map(x => str(x, 200)), last: /^[A-Z]$/.test(G.last) ? G.last : null, ready: true};
+      if (!g.word) g = null;
+    }
+  }
+  if (screen === 'play' && !g) return null;
+  const journal = (Array.isArray(s.journal) ? s.journal : []).slice(-800)
+    .map(e => e && typeof e === 'object' ? {r: num(e.r), k: str(e.k, 10).replace(/[^a-z]/g, ''), t: str(e.t, 300), at: num(e.at)} : null).filter(Boolean);
+  return {screen, online: true, players, settings, round: Math.min(Math.max(0, num(s.round)), 1000), used: [], g, journal};
+}
+
 async function joinRoom(codeArg) {
   const name = cleanName($('oname').value);
   const code = String(codeArg || $('ocode').value).trim().toUpperCase();
@@ -556,19 +600,22 @@ async function joinRoom(codeArg) {
     conn.on('data', m => {
       if (!m || typeof m !== 'object') return;
       if (m.t === 'welcome') {
-        if (!welcomed) { welcomed = true; clearTimeout(timer); NET = {role: 'client', peer, conn, code: m.code, me: m.me}; status(''); }
-        NET.me = m.me;
+        const me = Math.trunc(+m.me);
+        if (!(me >= 0 && me < 10)) return;
+        if (!welcomed) { welcomed = true; clearTimeout(timer); NET = {role: 'client', peer, conn, code, me}; status(''); }
+        NET.me = me;
       } else if (m.t === 'state' && welcomed) {
-        S = m.s;
-        render();
+        const s = cleanState(m.s);
+        if (s) { S = s; render(); }
       } else if (m.t === 'history' && welcomed) {
-        CHAT = Array.isArray(m.list) ? m.list : [];
+        CHAT = (Array.isArray(m.list) ? m.list : []).slice(-150).map(cleanMsg).filter(Boolean);
         renderChat();
-      } else if (m.t === 'chat' && welcomed && m.m) {
-        pushChat(m.m);
+      } else if (m.t === 'chat' && welcomed) {
+        const c = cleanMsg(m.m);
+        if (c) pushChat(c);
       } else if (m.t === 'err') {
         clearTimeout(timer);
-        status(m.msg);
+        status(String(m.msg || 'Connexion refusée.').slice(0, 120));
         welcomed = false;
         peer.destroy();
       }
