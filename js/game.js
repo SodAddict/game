@@ -638,7 +638,8 @@ function renderChat() {
   $('chatList').innerHTML = CHAT.map(m => {
     const t = new Date(m.at || 0).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
     if (!m.from) return `<li class="sys">${esc(m.text)} · ${t}</li>`;
-    return `<li class="${m.from === mine ? 'mine' : ''}"><b>${esc(m.from)} <span>${t}</span></b>${esc(m.text)}</li>`;
+    const cls = [m.from === mine ? 'mine' : '', onlyEmoji(m.text) ? 'emo' : ''].filter(Boolean).join(' ');
+    return `<li class="${cls}"><b>${esc(m.from)} <span>${t}</span></b>${esc(m.text)}</li>`;
   }).join('') || '<li class="sys">Aucun message pour l\'instant. Dis bonjour !</li>';
   $('chatList').scrollTop = $('chatList').scrollHeight;
   $('chatBadge').textContent = unread > 9 ? '9+' : unread;
@@ -646,15 +647,44 @@ function renderChat() {
 }
 function toggleChat(open) {
   chatOpen = open;
+  if (!open) emoPick(false);
   if (open) { unread = 0; $('chatPeek').hidden = true; }
   render();
   renderChat();
   if (open) $('chatInput').focus(); else $('chatBtn').focus();
 }
+/* ---------- émojis de la discussion ---------- */
+const EMOJIS = ['😀','😄','😂','🤣','😅','😊','🙂','😉','😍','😘','😎','🤩','🥳','😏','🤔','🤨','😐','🙄','😬','😮','😱','😢','😭','😤','😡','🤯','🥵','😴','🤪','😇','🤫','🤭',
+  '👍','👎','👏','🙌','🤝','🙏','💪','👀','🤞','✌️','👋','😜','❤️','💔','💋','🔥','✨','💯','🎉','🏆','🥇','🍀','💀','🤡','👻','🙈','🎯','❓','⏳','🎲'];
+// smileys texte convertis à l'envoi (seulement s'ils sont isolés : « :) », pas « http://x:) »)
+const SMILEYS = [[":'(", '😢'], [':-)', '🙂'], [':)', '🙂'], [':-D', '😄'], [':D', '😄'], ['xD', '😆'], ['XD', '😆'], [';-)', '😉'], [';)', '😉'],
+  [':-P', '😛'], [':P', '😛'], [':p', '😛'], [':-(', '🙁'], [':(', '🙁'], [':o', '😮'], [':O', '😮'], [':*', '😘'], ['<3', '❤️'], ['</3', '💔'], ['^^', '😊'], ['B-)', '😎'], [":'D", '😂']];
+function smileys(t) {
+  for (const [a, e] of SMILEYS) t = t.split(' ').map(w => w === a ? e : w).join(' ');
+  return t;
+}
+const onlyEmoji = t => !/[\p{L}\p{N}]/u.test(t) && /\p{Extended_Pictographic}/u.test(t) && [...t.replace(/\s/g, '')].length <= 16;
+function emoPick(open) {
+  const pop = $('emoPop');
+  if (open && !pop.childElementCount) pop.innerHTML = EMOJIS.map(e => `<button type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join('');
+  pop.hidden = !open;
+  $('emoBtn').setAttribute('aria-expanded', open);
+}
+function insertEmoji(e) {
+  const i = $('chatInput');
+  if (i.value.length + e.length > 200) return;
+  // insertion à l'endroit du curseur (le champ garde sa position même sans le focus)
+  const a = i.selectionStart ?? i.value.length, b = i.selectionEnd ?? a;
+  i.setRangeText(e, a, b, 'end');
+  // sur téléphone, ne pas rouvrir le clavier à chaque émoji
+  if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) i.focus();
+}
+
 function sendChat() {
-  const t = $('chatInput').value.trim();
+  const t = smileys($('chatInput').value.trim());
   if (!t || !online()) return;
   $('chatInput').value = '';
+  emoPick(false);
   if (isClient()) { try { NET.conn.send({t: 'chat', text: t}); } catch (e) {} }
   else hostChat(me(), t);
 }
@@ -810,9 +840,13 @@ $('chatBtn').addEventListener('click', () => toggleChat(true));
 $('chatPeek').addEventListener('click', () => toggleChat(true));
 $('chatClose').addEventListener('click', () => toggleChat(false));
 $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat(); });
+$('emoBtn').addEventListener('click', () => emoPick($('emoPop').hidden));
+$('emoPop').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) insertEmoji(b.dataset.e); });
+document.addEventListener('pointerdown', e => { if (!$('emoPop').hidden && !e.target.closest('#emoPop,#emoBtn')) emoPick(false); });
 
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' && !$('emoPop').hidden) { emoPick(false); $('chatInput').focus(); return; }
   if (e.key === 'Escape') { $('confirm').hidden = true; $('notice').hidden = true; $('journal').hidden = true; if (chatOpen) toggleChat(false); return; }
   if (S.screen !== 'play' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   const g = S.g;

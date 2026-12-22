@@ -248,7 +248,9 @@
     <button class="btn ghost" id="chatClose">Fermer</button>
   </header>
   <ol id="chatList" aria-live="polite"></ol>
+  <div id="emoPop" hidden role="dialog" aria-label="Émojis"></div>
   <form id="chatForm">
+    <button class="btn emo-btn" type="button" id="emoBtn" aria-label="Insérer un émoji" aria-expanded="false">😊</button>
     <input type="text" id="chatInput" maxlength="200" autocomplete="off" placeholder="Écris un message…" aria-label="Message">
     <button class="btn main" type="submit">Envoyer</button>
   </form>

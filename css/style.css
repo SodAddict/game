@@ -197,6 +197,15 @@ body.online .wrap{padding-bottom:96px}
 #chatList li.sys{align-self:center;max-width:100%;background:none;border:0;color:var(--muted);font-size:13px;text-align:center}
 #chatForm{display:flex;gap:8px;padding:10px;border-top:2px solid var(--edge)}
 #chatForm input{flex:1}
+#chatList li,.chat-peek,#emoPop{font-family:Nunito,system-ui,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+#chatList li.emo{font-size:34px;line-height:1.15;background:none;border-color:transparent;padding:0 4px}
+#chatList li.emo b{font-size:13px;line-height:1.4}
+#chatList li.mine.emo{background:none;color:var(--ink)}
+.emo-btn{flex:none;width:44px;padding:0;font-size:22px;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.emo-btn[aria-expanded=true]{background:var(--line)}
+#emoPop{position:absolute;left:10px;right:10px;bottom:68px;max-height:min(260px,45%);overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:2px;padding:8px;background:var(--card);border:2px solid var(--edge);border-radius:14px;box-shadow:3px 4px 0 var(--edge);z-index:2}
+#emoPop button{min-height:44px;border:0;border-radius:10px;background:none;font-size:24px;padding:0}
+#emoPop button:hover,#emoPop button:focus-visible{background:var(--line)}
 /* grand écran : la discussion se range à droite et le jeu se décale, rien n'est caché */
 @media(min-width:1000px){
   #chat{top:16px;height:auto}
