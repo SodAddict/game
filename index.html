@@ -4,184 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le Pendu</title>
-<meta name="claude:search" content="Jeu du pendu en français à jouer à plusieurs sur le même écran : un meneur choisit un mot secret ou en tire un au hasard par thème, puis les joueurs proposent des lettres chacun leur tour. Style cahier d'écolier à lignes bleues, potence dessinée à la main, clavier AZERTY et tableau des scores. Aussi appelé hangman, jeu de lettres, jeu de mots entre amis.">
+<meta name="description" content="Jeu du pendu à plusieurs : sur le même écran ou en ligne avec vos amis, mot secret ou mot au hasard par thème.">
+<meta name="claude:search" content="Jeu du pendu en français à plusieurs, sur le même écran ou en ligne avec un code de salle : un meneur choisit un mot secret ou en tire un au hasard par thème, puis les joueurs proposent des lettres chacun leur tour. Style cahier d'écolier à lignes bleues, potence dessinée à la main, clavier AZERTY et tableau des scores. Aussi appelé hangman, jeu de lettres, jeu de mots entre amis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;
-  --paper:light-dark(#fbfaf4,#141a2e);--line:light-dark(#d3e1f2,#1f2844);
-  --ink:light-dark(#1c2e6e,#e6ebfa);--muted:light-dark(#56628c,#9ba7c9);
-  --red:light-dark(#d62839,#ff5d6a);--card:light-dark(#ffffff,#1b2240);
-  --hl:#ffe14d;--hlink:#1b1b1b;--edge:light-dark(#c4d2e8,#2e3a60)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
-  background:var(--paper) repeating-linear-gradient(to bottom,transparent 0 31px,var(--line) 31px 32px)}
-body::before{content:"";position:fixed;inset:0 auto 0 clamp(14px,4vw,56px);width:2px;background:var(--red);opacity:.55;pointer-events:none}
-h1,h2,h3,.hand{font-family:"Patrick Hand","Comic Sans MS",cursive;font-weight:400;line-height:1.05;margin:0}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,32px) 48px clamp(28px,7vw,88px)}
-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:8px 16px}
-header h1{font-size:clamp(36px,6vw,52px)}
-header h1 span{color:var(--red)}
-#info{color:var(--muted);font-weight:600}
-#quit{margin-inline-start:auto}
-.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800}
-.btn:hover{background:var(--line)}
-.btn.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.btn.main:hover{filter:brightness(1.15)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.ghost{border-color:transparent;background:transparent;text-decoration:underline}
-.card{background:var(--card);border:2px solid var(--edge);border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:4px 5px 0 var(--edge)}
-input[type=text],input[type=password],select{min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--edge);background:var(--paper);width:100%}
-label{font-weight:700}
-.muted{color:var(--muted)}
-.err{color:var(--red);font-weight:700;min-height:1.5em;margin:6px 0 0}
-section[hidden]{display:none!important}
-.hl{background:linear-gradient(transparent 35%,var(--hl) 35% 88%,transparent 88%);color:inherit;padding:0 .15em}
-
-/* accueil */
-#s-setup{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:820px){#s-setup{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}}
-.hero{display:grid;gap:12px;align-content:start}
-.hero .art{max-width:380px;width:100%;margin-inline:auto}
-.hero h2{font-size:clamp(32px,5vw,46px)}
-.rules{margin:0;padding-inline-start:1.2em}
-.rules li{margin-bottom:4px}
-#plist{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
-#plist li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border:2px dashed var(--edge);border-radius:12px}
-#plist li b{font-family:"Patrick Hand",cursive;font-size:24px;font-weight:400;flex:1;overflow-wrap:anywhere}
-#plist li .num{color:var(--red);font-family:"Patrick Hand",cursive;font-size:22px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.row>*{flex:1 1 160px}
-.row>.btn{flex:0 0 auto}
-.opts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin:20px 0}
-.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
-.check input{width:22px;height:22px;accent-color:var(--ink)}
-
-/* choix du mot */
-#s-choose h2{font-size:clamp(32px,5vw,48px);margin-bottom:6px}
-.choices{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:20px}
-.choices h3{font-size:32px;margin-bottom:6px}
-.themes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:14px}
-.theme{min-height:56px;border-radius:12px;border:2px solid var(--edge);background:var(--paper);font-family:"Patrick Hand",cursive;font-size:22px;padding:6px 10px;text-align:start}
-.theme:hover{border-color:var(--ink);background:var(--line)}
-.theme small{display:block;font-family:Nunito,sans-serif;font-size:13px;color:var(--muted)}
-.theme.all{border-color:var(--red)}
-.pw{display:flex;gap:8px}
-.pw input{flex:1}
-.field{display:grid;gap:6px;margin-top:12px}
-
-/* jeu */
-#s-play{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){#s-play{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
-.stage{position:relative;display:grid;align-content:start;gap:8px}
-.stage .art{width:100%;max-width:440px;margin-inline:auto}
-.lives{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.lives i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
-.lives i.lost{background:var(--red);border-color:var(--red)}
-.board{display:grid;gap:18px;align-content:start}
-.tag{display:inline-block;font-weight:800;font-size:14px;padding:2px 12px;border-radius:999px;border:2px solid var(--red);color:var(--red)}
-#hint{margin:6px 0 0}
-#word{display:flex;flex-wrap:wrap;gap:12px 26px;font-family:"Patrick Hand",cursive;font-size:clamp(28px,6.5vw,50px);line-height:1}
-.wg{display:flex;gap:.18em;white-space:nowrap;flex-wrap:nowrap}
-.slot{width:.95em;text-align:center;border-bottom:4px solid var(--ink);padding-bottom:4px;min-height:1.25em}
-.slot.sep{border-color:transparent;width:auto}
-.slot.miss{color:var(--red)}
-.slot.pop{animation:pop .35s ease}
-@keyframes pop{0%{transform:translateY(-10px) scale(1.4)}100%{transform:none}}
-#turn{font-family:"Patrick Hand",cursive;font-size:clamp(26px,4vw,34px)}
-#kb{display:grid;gap:8px}
-.kr{display:flex;gap:6px;justify-content:center}
-.key{flex:1 1 0;max-width:56px;min-height:50px;border-radius:10px;border:2px solid var(--ink);background:var(--card);font-family:"Patrick Hand",cursive;font-size:26px;padding:0}
-.key:hover:not(:disabled){background:var(--hl);color:var(--hlink)}
-.key.ok{background:var(--ink);color:var(--paper)}
-.key.ko{border-color:var(--red);color:var(--red);text-decoration:line-through;opacity:.7}
-.key:disabled{cursor:default}
-#wrong{min-height:1.5em}
-#wrong b{color:var(--red);letter-spacing:.15em;font-family:"Patrick Hand",cursive;font-size:22px;font-weight:400}
-#log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--muted)}
-#log li:first-child{color:var(--ink);font-weight:700}
-.scores{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}
-.chip{display:flex;align-items:baseline;gap:10px;padding:8px 16px;border-radius:12px;border:2px solid var(--edge);background:var(--card)}
-.chip b{font-family:"Patrick Hand",cursive;font-size:24px;font-weight:400}
-.chip span{font-weight:800}
-.chip em{font-style:normal;font-size:13px;color:var(--red);font-weight:700}
-.chip.now{background:var(--hl);color:var(--hlink);border-color:var(--hlink)}
-.chip.out{opacity:.6}
-
-.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--paper) 70%,transparent);backdrop-filter:blur(3px);z-index:10}
-.overlay[hidden]{display:none}
-.overlay .card{max-width:520px;width:100%;text-align:center;display:grid;gap:14px}
-.overlay h2{font-size:clamp(36px,7vw,52px)}
-.overlay .big{font-family:"Patrick Hand",cursive;font-size:clamp(30px,6vw,44px);letter-spacing:.06em;overflow-wrap:anywhere}
-.deltas{list-style:none;padding:0;margin:0;display:grid;gap:4px}
-.deltas li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--edge);padding:4px 0}
-.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-
-/* fin */
-#s-end{display:grid;gap:20px;max-width:760px}
-#s-end h2{font-size:clamp(36px,6vw,52px)}
-.rank{display:grid;gap:10px}
-.rk{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:center}
-.rk .pos{font-family:"Patrick Hand",cursive;font-size:30px;color:var(--red)}
-.rk .bar{height:34px;border-radius:8px;background:var(--line);overflow:hidden;position:relative}
-.rk .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:8px}
-.rk .bar span{position:relative;padding-inline:12px;line-height:34px;font-family:"Patrick Hand",cursive;font-size:22px;color:var(--paper);mix-blend-mode:normal;white-space:nowrap}
-.rk:first-child .bar i{background:var(--red)}
-.rk .pts{font-weight:800;font-size:20px}
-
-/* dessin */
-.art svg{width:100%;height:auto;display:block}
-.art .pt{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s ease}
-.art .pt.on{stroke-dashoffset:0}
-.art .pt.body{stroke:var(--red)}
-.art .face{opacity:0;transition:opacity .3s .3s}
-.art .face.on{opacity:1}
-.art .face *{stroke:var(--red);stroke-width:4;stroke-linecap:round;fill:none}
-.art .face .dot{fill:var(--red);stroke:none}
-.art .ground{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round;opacity:.5}
-/* mobile */
-button{touch-action:manipulation}
-.overlay{overflow-y:auto}
-@media(max-width:860px){
-  .stage{grid-template-columns:minmax(0,1fr)}
-  .stage .art{max-width:240px}
-}
-@media(max-width:600px){
-  body::before{left:10px}
-  .wrap{padding:10px 12px 32px 22px}
-  header{gap:8px;padding-block:4px 10px}
-  #quit{min-height:40px;padding:6px 12px;font-size:14px}
-  .card{border-radius:14px;box-shadow:3px 3px 0 var(--edge)}
-  #s-play{gap:14px}
-  .stage{padding:10px}
-  .stage .art{max-width:170px}
-  .lives i{width:11px;height:11px}
-  .board{gap:12px}
-  #word{gap:10px 18px}
-  .slot{border-bottom-width:3px}
-  #kb{gap:6px}
-  .kr{gap:4px}
-  .key{min-height:48px;font-size:22px;border-radius:8px}
-  .chip{padding:6px 12px}
-  .chip b{font-size:20px}
-  .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .theme{font-size:20px}
-  .hero .art{max-width:220px}
-  .rules{font-size:15px}
-  .rk{gap:8px}
-}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Le Pendu<span>.</span></h1>
+    <span id="net" hidden></span>
     <span id="info"></span>
     <button class="btn" id="quit" hidden>Quitter la partie</button>
   </header>
@@ -191,40 +25,89 @@ button{touch-action:manipulation}
     <div class="hero">
       <div class="art" id="heroArt"></div>
       <h2>Devine le mot avant d'être <span class="hl">pendu</span>.</h2>
-      <ul class="rules">
-        <li>À chaque manche, un <b>meneur</b> choisit un mot secret, ou en tire un au hasard dans un thème.</li>
-        <li>Les autres proposent des lettres <b>chacun leur tour</b>. Une bonne lettre : on rejoue.</li>
-        <li>Bonne lettre <b>+10</b> par occurrence, mot trouvé <b>+50</b>. Le meneur gagne <b>+5</b> par erreur, et <b>+30</b> si personne ne trouve.</li>
-        <li>Seul ? Mode solo avec des mots tirés au hasard.</li>
-      </ul>
+      <details id="rulesBox">
+        <summary>Règles du jeu</summary>
+        <ul class="rules">
+          <li>À chaque manche, un <b>meneur</b> choisit un mot secret, ou en tire un au hasard dans un thème.</li>
+          <li>Les autres proposent des lettres <b>chacun leur tour</b>. Une bonne lettre : on rejoue.</li>
+          <li>Bonne lettre <b>+10</b> par occurrence, mot trouvé <b>+50</b>. Le meneur gagne <b>+5</b> par erreur, et <b>+30</b> si personne ne trouve.</li>
+          <li>Seul ? Mode solo avec des mots tirés au hasard.</li>
+          <li>En ligne : l'hôte crée une salle et partage le code ou le lien, chacun joue depuis son appareil.</li>
+        </ul>
+      </details>
     </div>
+
     <div class="card">
-      <h2 style="font-size:36px">Les joueurs</h2>
-      <ul id="plist"></ul>
-      <div class="row">
-        <div class="field" style="margin:0">
-          <label for="pname">Ajouter un joueur</label>
-          <input type="text" id="pname" maxlength="16" placeholder="Prénom" autocomplete="off">
-        </div>
-        <button class="btn" id="padd">Ajouter</button>
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab" role="tab" data-m="local" id="tabLocal">Sur ce même écran</button>
+        <button class="tab" role="tab" data-m="online" id="tabOnline">En ligne, à distance</button>
       </div>
-      <p class="err" id="perr"></p>
-      <div class="opts">
+
+      <div id="onlineIntro">
         <div class="field" style="margin:0">
-          <label for="lives">Erreurs permises</label>
-          <select id="lives">
-            <option value="6">6 (difficile)</option>
-            <option value="8">8 (normal)</option>
-            <option value="10">10 (facile)</option>
-          </select>
+          <label for="oname">Ton prénom</label>
+          <input type="text" id="oname" maxlength="16" placeholder="Prénom" autocomplete="off">
         </div>
-        <div class="field" style="margin:0">
-          <label for="laps">Durée de la partie</label>
-          <select id="laps"></select>
+        <div class="split">
+          <div>
+            <h3>Créer une salle</h3>
+            <p class="muted">Tu deviens l'hôte : tu partages le code à tes amis et tu lances la partie.</p>
+            <button class="btn main" id="ocreate">Créer une salle</button>
+          </div>
+          <div>
+            <h3>Rejoindre</h3>
+            <div class="field" style="margin:0">
+              <label for="ocode">Code de la salle</label>
+              <input type="text" id="ocode" maxlength="5" placeholder="ex. : K7MPQ" autocomplete="off">
+            </div>
+            <button class="btn" id="ojoin">Rejoindre</button>
+          </div>
         </div>
-        <label class="check"><input type="checkbox" id="keep"> Bonne lettre = on rejoue</label>
+        <p class="err" id="ostatus"></p>
       </div>
-      <button class="btn main" id="start" style="width:100%">Commencer la partie</button>
+
+      <div id="roomBox">
+        <p class="muted">Code de la salle, à donner à tes amis :</p>
+        <div class="code" id="rcode"></div>
+        <div class="row" id="linkRow">
+          <input type="text" id="rlink" readonly aria-label="Lien d'invitation">
+          <button class="btn" id="rcopy">Copier le lien</button>
+        </div>
+      </div>
+
+      <div id="playersBox">
+        <h2 style="font-size:36px">Les joueurs</h2>
+        <ul id="plist"></ul>
+        <div class="row" id="addRow">
+          <div class="field" style="margin:0">
+            <label for="pname">Ajouter un joueur</label>
+            <input type="text" id="pname" maxlength="16" placeholder="Prénom" autocomplete="off">
+          </div>
+          <button class="btn" id="padd">Ajouter</button>
+        </div>
+        <p class="err" id="perr"></p>
+      </div>
+
+      <div id="optsBox">
+        <div class="opts">
+          <div class="field" style="margin:0">
+            <label for="lives">Erreurs permises</label>
+            <select id="lives">
+              <option value="6">6 (difficile)</option>
+              <option value="8">8 (normal)</option>
+              <option value="10">10 (facile)</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label for="laps">Durée de la partie</label>
+            <select id="laps"></select>
+          </div>
+          <label class="check"><input type="checkbox" id="keep"> Bonne lettre = on rejoue</label>
+        </div>
+        <button class="btn main" id="start" style="width:100%">Commencer la partie</button>
+        <p class="muted" id="waitTxt">En attente que l'hôte lance la partie…</p>
+        <div class="btns" style="margin-top:10px"><button class="btn ghost" id="leaveRoom">Quitter la salle</button></div>
+      </div>
     </div>
   </section>
 
@@ -232,10 +115,10 @@ button{touch-action:manipulation}
   <section id="s-choose" hidden>
     <h2 id="chTitle"></h2>
     <p class="muted" id="chSub"></p>
-    <div class="choices">
+    <div class="choices" id="choices">
       <div class="card" id="customCard">
         <h3>Écrire un mot</h3>
-        <p class="muted" style="margin:0">Les autres ne regardent pas ! Tu ne joueras pas cette manche, mais tu marques des points à chaque erreur.</p>
+        <p class="muted" style="margin:0" id="customSub"></p>
         <div class="field">
           <label for="cword">Mot secret</label>
           <div class="pw">
@@ -252,9 +135,13 @@ button{touch-action:manipulation}
       </div>
       <div class="card">
         <h3>Mot au hasard</h3>
-        <p class="muted" style="margin:0" id="rndSub">Choisis un thème : personne ne connaît le mot, tout le monde devine, toi compris.</p>
+        <p class="muted" style="margin:0" id="rndSub"></p>
         <div class="themes" id="themes"></div>
       </div>
+    </div>
+    <div class="card wait" id="chWait">
+      <div class="art" id="waitArt"></div>
+      <h3 id="chWaitTxt" style="font-size:32px"></h3>
     </div>
   </section>
 
@@ -269,11 +156,12 @@ button{touch-action:manipulation}
       <div>
         <span class="tag" id="themeTag"></span>
         <p id="hint" class="muted"></p>
+        <p id="mine" class="muted"></p>
       </div>
       <div id="word" aria-live="polite"></div>
       <div id="turn" aria-live="polite"></div>
       <div id="kb"></div>
-      <div class="row">
+      <div class="row" id="guessRow">
         <div class="field" style="margin:0">
           <label for="wguess">Tu crois avoir trouvé ? (faux = une erreur)</label>
           <input type="text" id="wguess" maxlength="30" autocomplete="off" placeholder="Proposer le mot entier">
@@ -294,12 +182,13 @@ button{touch-action:manipulation}
       <button class="btn main" id="again">Rejouer avec les mêmes joueurs</button>
       <button class="btn" id="newgame">Changer les joueurs</button>
     </div>
+    <p class="muted" id="endWait"></p>
   </section>
 </div>
 
 <div class="overlay" id="handoff" hidden>
   <div class="card">
-    <h2 id="hoTitle"></h2>
+    <h2>Mot prêt !</h2>
     <p class="muted" id="hoSub"></p>
     <div class="btns"><button class="btn main" id="hoGo">C'est parti !</button></div>
   </div>
@@ -317,8 +206,8 @@ button{touch-action:manipulation}
 
 <div class="overlay" id="confirm" hidden>
   <div class="card">
-    <h2>Quitter la partie ?</h2>
-    <p class="muted" style="margin:0">Les scores en cours seront perdus.</p>
+    <h2 id="cfTitle">Quitter la partie ?</h2>
+    <p class="muted" style="margin:0" id="cfSub"></p>
     <div class="btns">
       <button class="btn" id="cfNo">Continuer à jouer</button>
       <button class="btn main" id="cfYes">Quitter</button>
@@ -326,401 +215,15 @@ button{touch-action:manipulation}
   </div>
 </div>
 
-<script>
-{
-const THEMES = [
-  {id:'animaux', name:'Animaux', w:'chat,chien,éléphant,girafe,kangourou,crocodile,hippopotame,papillon,dauphin,pingouin,écureuil,hérisson,rhinocéros,chouette,tortue,panthère,gorille,flamant rose,coccinelle,scorpion,méduse,chameau,koala,perroquet,araignée,ornithorynque,salamandre,libellule'},
-  {id:'cuisine', name:'Cuisine', w:'baguette,croissant,fromage,chocolat,spaghetti,ratatouille,crêpe,framboise,ananas,pastèque,aubergine,courgette,champignon,brioche,camembert,choucroute,cassoulet,tartiflette,madeleine,clémentine,artichaut,poireau,myrtille,pistache,mayonnaise,vinaigrette,profiterole'},
-  {id:'monde', name:'Pays et villes', w:'France,Allemagne,Japon,Brésil,Australie,Canada,Mexique,Norvège,Égypte,Argentine,Madagascar,Islande,Portugal,Marseille,Bordeaux,Strasbourg,Tokyo,Barcelone,New York,Montréal,Bruxelles,Genève,Venise,Istanbul,Kazakhstan,Copenhague'},
-  {id:'metiers', name:'Métiers', w:'boulanger,pompier,infirmière,architecte,astronaute,plombier,vétérinaire,journaliste,électricien,menuisier,pharmacien,photographe,jardinier,cuisinier,facteur,avocat,dentiste,coiffeur,bibliothécaire,développeur,mécanicien,chirurgien,professeur,agriculteur,pilote,charpentier'},
-  {id:'sports', name:'Sports', w:'football,basketball,natation,escrime,badminton,équitation,cyclisme,marathon,judo,karaté,rugby,handball,volleyball,escalade,snowboard,patinage,aviron,pétanque,tennis de table,haltérophilie,triathlon,golf,surf,boxe,gymnastique,parapente'},
-  {id:'maison', name:'Maison', w:'canapé,réfrigérateur,aspirateur,lampadaire,oreiller,armoire,étagère,fourchette,casserole,baignoire,radiateur,tabouret,couverture,parapluie,cafetière,grille-pain,micro-ondes,serpillière,rideau,miroir,commode,tiroir,bouilloire,cheminée,paillasson'},
-  {id:'nature', name:'Nature', w:'montagne,cascade,volcan,forêt,désert,glacier,océan,rivière,prairie,falaise,arc-en-ciel,tournesol,coquelicot,tempête,nuage,éclair,marécage,colline,archipel,mousse,sapin,chêne,bouleau,aurore boréale,avalanche,stalactite'},
-  {id:'corps', name:'Corps humain', w:'cerveau,poumon,squelette,colonne vertébrale,genou,coude,cheville,épaule,sourcil,paupière,estomac,intestin,nombril,mollet,poignet,menton,oreille,narine,clavicule,rotule,omoplate,tympan,langue,artère,muscle'},
-  {id:'transports', name:'Transports', w:'bicyclette,trottinette,hélicoptère,sous-marin,montgolfière,locomotive,tramway,métro,autobus,camion,voilier,paquebot,planeur,téléphérique,ambulance,tracteur,kayak,fusée,dirigeable,scooter,hydravion,catamaran,limousine,péniche,motoneige'},
-  {id:'musique', name:'Musique', w:'guitare,violon,piano,batterie,trompette,saxophone,accordéon,harmonica,contrebasse,clarinette,xylophone,ukulélé,violoncelle,tambourin,harpe,flûte,orchestre,partition,mélodie,refrain,chorale,métronome,synthétiseur,triangle,cornemuse'}
-].map(t => ({...t, w: t.w.split(',')}));
-const LAYOUT = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
-const PARTS = 10;
+<div class="overlay" id="notice" hidden>
+  <div class="card">
+    <h2 id="nTitle"></h2>
+    <p class="muted" style="margin:0" id="nSub"></p>
+    <div class="btns"><button class="btn main" id="nOk">D'accord</button></div>
+  </div>
+</div>
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s).replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/[’`]/g, "'")
-  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-const isL = c => c >= 'A' && c <= 'Z';
-const pts = n => n + (Math.abs(n) > 1 ? ' pts' : ' pt');
-
-let S;
-const fresh = () => ({screen:'setup', players:[], settings:{lives:8, laps:1, keep:true}, round:0, used:[], g:null});
-
-function save() {
-  try { localStorage.setItem('pendu.state', JSON.stringify(S)); } catch (e) {}
-}
-function totalRounds() { const n = S.players.length; return S.settings.laps * (n === 1 ? 5 : n); }
-function leaderIdx() { return S.players.length === 1 ? -1 : S.round % S.players.length; }
-
-/* ---------- dessin de la potence ---------- */
-const ART = `<svg viewBox="0 0 220 250" aria-hidden="true">
-  <defs><filter id="sk%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
-  <g filter="url(#sk%)">
-    <path class="ground" d="M8 236 q30 -4 60 0 t60 0 t60 0 t26 0"/>
-    <path class="pt p0" pathLength="1" d="M18 230 L150 230"/>
-    <path class="pt p1" pathLength="1" d="M52 230 L52 18"/>
-    <path class="pt p2" pathLength="1" d="M44 20 L156 20 M52 60 L94 20"/>
-    <path class="pt p3" pathLength="1" d="M148 20 L148 52"/>
-    <circle class="pt body p4" pathLength="1" cx="148" cy="74" r="21"/>
-    <path class="pt body p5" pathLength="1" d="M148 95 L148 158"/>
-    <path class="pt body p6" pathLength="1" d="M148 110 L120 138"/>
-    <path class="pt body p7" pathLength="1" d="M148 110 L176 138"/>
-    <path class="pt body p8" pathLength="1" d="M148 158 L124 200"/>
-    <path class="pt body p9" pathLength="1" d="M148 158 L172 200"/>
-    <g class="face">
-      <g class="eyes"><circle class="dot" cx="140" cy="70" r="3"/><circle class="dot" cx="156" cy="70" r="3"/></g>
-      <g class="xeyes"><path d="M136 66 l8 8 M144 66 l-8 8 M152 66 l8 8 M160 66 l-8 8"/></g>
-      <path class="mouth" d="M140 84 Q148 84 156 84"/>
-    </g>
-  </g></svg>`;
-let artN = 0;
-function mountArt(el) { el.innerHTML = ART.replace(/%/g, ++artN); }
-function drawArt(el, shown, mood) {
-  el.querySelectorAll('.pt').forEach((p, i) => p.classList.toggle('on', i < shown));
-  el.querySelector('.face').classList.toggle('on', shown >= 5);
-  el.querySelector('.eyes').style.display = mood === 'dead' ? 'none' : '';
-  el.querySelector('.xeyes').style.display = mood === 'dead' ? '' : 'none';
-  const m = {happy:'M139 81 Q148 92 157 81', dead:'M140 88 Q148 80 156 88', worry:'M140 87 Q148 81 156 87', calm:'M140 84 Q148 86 156 84'}[mood] || 'M140 84 Q148 86 156 84';
-  el.querySelector('.mouth').setAttribute('d', m);
-}
-
-/* ---------- rendu ---------- */
-function render() {
-  for (const s of ['setup', 'choose', 'play', 'end']) $('s-' + s).hidden = S.screen !== s;
-  $('quit').hidden = S.screen === 'setup';
-  const n = S.players.length;
-  $('info').textContent = (S.screen === 'choose' || S.screen === 'play')
-    ? (n === 1 ? 'Mot ' : 'Manche ') + (S.round + 1) + ' / ' + totalRounds() : '';
-  ({setup:renderSetup, choose:renderChoose, play:renderPlay, end:renderEnd})[S.screen]();
-}
-
-function renderSetup() {
-  const n = S.players.length;
-  $('plist').innerHTML = S.players.map((p, i) =>
-    `<li><span class="num">${i + 1}.</span><b>${esc(p.name)}</b><button class="btn ghost" data-rm="${i}" aria-label="Retirer ${esc(p.name)}">Retirer</button></li>`).join('')
-    || '<li class="muted" style="border-style:dotted">Ajoute au moins un joueur pour commencer.</li>';
-  $('lives').value = S.settings.lives;
-  $('keep').checked = S.settings.keep;
-  const unit = n === 1 ? 5 : Math.max(n, 2);
-  $('laps').innerHTML = [1, 2, 3].map(k => {
-    const label = n === 1 ? `${unit * k} mots` : `${k} tour${k > 1 ? 's' : ''} de meneur (${unit * k} manches)`;
-    return `<option value="${k}">${label}</option>`;
-  }).join('');
-  $('laps').value = S.settings.laps;
-  $('start').disabled = n === 0;
-  $('start').textContent = n === 1 ? 'Commencer en solo' : 'Commencer la partie';
-  drawArt($('heroArt'), PARTS, 'happy');
-}
-
-function renderChoose() {
-  const n = S.players.length, L = leaderIdx();
-  if (n === 1) {
-    $('chTitle').textContent = 'Choisis un thème';
-    $('chSub').textContent = 'Mode solo : un mot sera tiré au hasard.';
-    $('rndSub').textContent = 'Un mot sera tiré au hasard dans le thème choisi.';
-  } else {
-    $('chTitle').innerHTML = `Au tour de <span class="hl">${esc(S.players[L].name)}</span> de choisir le mot`;
-    $('chSub').textContent = 'Passe l\'appareil au meneur. Les autres, on détourne les yeux.';
-    $('rndSub').textContent = 'Choisis un thème : personne ne connaît le mot, tout le monde devine, toi compris.';
-  }
-  $('customCard').hidden = n === 1;
-  $('cerr').textContent = '';
-}
-
-function renderPlay() {
-  const g = S.g, lives = S.settings.lives;
-  const base = PARTS - lives;
-  const stress = g.errors / lives;
-  drawArt($('art'), base + g.errors, g.over === 'lose' ? 'dead' : g.over === 'win' ? 'happy' : stress > .6 ? 'worry' : 'calm');
-  $('lifes').innerHTML = Array.from({length: lives}, (_, i) => `<i class="${i < g.errors ? 'lost' : ''}"></i>`).join('');
-  $('errTxt').textContent = `${g.errors} erreur${g.errors > 1 ? 's' : ''} sur ${lives}`;
-  $('themeTag').textContent = g.custom ? 'Mot de ' + S.players[g.leader].name : g.theme;
-  $('hint').textContent = g.hint ? 'Indice : ' + g.hint : '';
-  $('hint').hidden = !g.hint;
-
-  // le mot, découpé en groupes pour ne pas couper un mot en fin de ligne
-  const groups = g.word.split(' ');
-  let idx = 0;
-  $('word').innerHTML = groups.map(w => {
-    const html = [...w].map(c => {
-      const k = idx++;
-      if (!isL(c)) return `<span class="slot sep">${esc(c)}</span>`;
-      if (g.found.includes(c)) return `<span class="slot${c === g.last ? ' pop' : ''}">${c}</span>`;
-      if (g.over) return `<span class="slot miss">${c}</span>`;
-      return '<span class="slot"></span>';
-    }).join('');
-    idx++;
-    return `<span class="wg">${html}</span>`;
-  }).join('');
-  $('word').setAttribute('aria-label', [...g.word].map(c => !isL(c) || g.found.includes(c) ? c : 'tiret').join(' '));
-
-  const cur = g.guessers[g.turn];
-  if (g.over) $('turn').textContent = '';
-  else if (S.players.length === 1) $('turn').textContent = 'À toi de jouer !';
-  else $('turn').innerHTML = `Au tour de <span class="hl">${esc(S.players[cur].name)}</span>`;
-
-  document.querySelectorAll('.key').forEach(k => {
-    const c = k.dataset.k, ok = g.found.includes(c), ko = g.wrong.includes(c);
-    k.className = 'key' + (ok ? ' ok' : ko ? ' ko' : '');
-    k.disabled = ok || ko || !!g.over;
-  });
-  $('wguess').disabled = $('wgo').disabled = !!g.over;
-  $('wrong').innerHTML = g.wrong.length ? `Lettres ratées : <b>${g.wrong.join(' ')}</b>` : '';
-  $('log').innerHTML = g.log.slice(-4).reverse().map(l => `<li>${esc(l)}</li>`).join('');
-
-  $('scores').innerHTML = S.players.map((p, i) => {
-    const playing = g.guessers.includes(i);
-    const cls = 'chip' + (!g.over && i === cur && S.players.length > 1 ? ' now' : '') + (playing ? '' : ' out');
-    return `<div class="${cls}"><b>${esc(p.name)}</b><span>${pts(p.score)}</span>${i === g.leader ? '<em>meneur</em>' : ''}</div>`;
-  }).join('');
-
-  // passage de l'appareil
-  $('handoff').hidden = g.ready;
-  if (!g.ready) {
-    const first = S.players[g.guessers[0]].name;
-    $('hoTitle').innerHTML = `Mot prêt !`;
-    $('hoSub').textContent = `${S.players[g.leader].name}, passe l'appareil. ${first} commence.`;
-  }
-
-  // fin de manche
-  $('result').hidden = !g.over;
-  if (g.over) {
-    const last = S.round + 1 >= totalRounds();
-    if (g.over === 'win') {
-      $('rTitle').textContent = 'Trouvé !';
-      $('rSub').textContent = S.players.length === 1 ? 'Bien joué, le mot était :' : `${S.players[g.winner].name} a trouvé le mot :`;
-    } else {
-      $('rTitle').textContent = 'Pendu !';
-      $('rSub').textContent = 'Personne n\'a trouvé. Le mot était :';
-    }
-    $('rWord').textContent = g.raw.toUpperCase();
-    $('rDeltas').innerHTML = Object.entries(g.delta).filter(([, v]) => v)
-      .sort((a, b) => b[1] - a[1])
-      .map(([i, v]) => `<li><span>${esc(S.players[i].name)}</span><b>+${pts(v)}</b></li>`).join('');
-    $('rNext').textContent = last ? 'Voir le classement' : (S.players.length === 1 ? 'Mot suivant' : 'Manche suivante');
-  }
-}
-
-function renderEnd() {
-  const list = S.players.map(p => p).sort((a, b) => b.score - a.score);
-  const max = Math.max(1, list[0].score);
-  if (S.players.length === 1) $('endTitle').innerHTML = `Score final : <span class="hl">${pts(list[0].score)}</span>`;
-  else {
-    const top = list.filter(p => p.score === list[0].score);
-    $('endTitle').innerHTML = top.length > 1
-      ? `Égalité entre ${top.map(p => `<span class="hl">${esc(p.name)}</span>`).join(' et ')} !`
-      : `<span class="hl">${esc(top[0].name)}</span> remporte la partie !`;
-  }
-  let pos = 0, prev = null;
-  $('rank').innerHTML = list.map((p, i) => {
-    if (p.score !== prev) { pos = i + 1; prev = p.score; }
-    return `<div class="rk"><span class="pos">${pos}.</span><div class="bar"><i style="width:${Math.max(6, p.score / max * 100)}%"></i><span>${esc(p.name)}</span></div><span class="pts">${pts(p.score)}</span></div>`;
-  }).join('');
-}
-
-/* ---------- logique ---------- */
-function addPlayer() {
-  const name = $('pname').value.trim().replace(/\s+/g, ' ');
-  $('perr').textContent = '';
-  if (!name) return;
-  if (S.players.length >= 10) { $('perr').textContent = '10 joueurs maximum.'; return; }
-  if (S.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { $('perr').textContent = 'Ce prénom est déjà pris.'; return; }
-  S.players.push({name, score: 0});
-  $('pname').value = '';
-  $('pname').focus();
-  save(); render();
-}
-
-function startGame() {
-  if (!S.players.length) return;
-  S.players.forEach(p => p.score = 0);
-  S.round = 0; S.used = []; S.g = null; S.screen = 'choose';
-  try { localStorage.setItem('pendu.names', JSON.stringify(S.players.map(p => p.name))); } catch (e) {}
-  save(); render();
-  scrollTo(0, 0);
-}
-
-function beginRound(raw, theme, hint, custom) {
-  const n = S.players.length, L = leaderIdx();
-  let order = [];
-  for (let k = 1; k <= n; k++) order.push(((L + k) % n + n) % n);
-  if (custom) order = order.filter(i => i !== L);
-  S.g = {raw, word: norm(raw), theme, hint, custom, leader: custom ? L : -1, guessers: order, turn: 0,
-    found: [], wrong: [], errors: 0, over: null, winner: -1, delta: {}, log: [], last: null, ready: !custom};
-  S.screen = 'play';
-  $('wguess').value = '';
-  save(); render();
-  scrollTo(0, 0);
-}
-
-function pickRandom(id) {
-  const pool = id === 'all' ? THEMES.flatMap(t => t.w.map(w => [w, t.name])) : THEMES.find(t => t.id === id).w.map(w => [w, THEMES.find(t => t.id === id).name]);
-  let free = pool.filter(([w]) => !S.used.includes(w));
-  if (!free.length) { S.used = S.used.filter(w => !pool.some(([x]) => x === w)); free = pool; }
-  const [w, name] = free[Math.floor(Math.random() * free.length)];
-  S.used.push(w);
-  beginRound(w, id === 'all' ? name : name, '', false);
-}
-
-function submitCustom() {
-  const raw = $('cword').value.trim().replace(/\s+/g, ' ');
-  const n = norm(raw);
-  const letters = n.replace(/[^A-Z]/g, '');
-  if (!/^[A-Z' -]+$/.test(n)) { $('cerr').textContent = 'Uniquement des lettres, espaces, tirets ou apostrophes.'; return; }
-  if (letters.length < 2) { $('cerr').textContent = 'Le mot doit contenir au moins 2 lettres.'; return; }
-  const hint = $('chint').value.trim();
-  $('cword').value = ''; $('chint').value = ''; $('cword').type = 'password'; $('cshow').textContent = 'Voir';
-  beginRound(raw, '', hint, true);
-}
-
-const hidden = () => [...S.g.word].filter(c => isL(c) && !S.g.found.includes(c)).length;
-const cur = () => S.g.guessers[S.g.turn];
-function addPts(i, p) { S.players[i].score += p; S.g.delta[i] = (S.g.delta[i] || 0) + p; }
-function nextTurn() { S.g.turn = (S.g.turn + 1) % S.g.guessers.length; }
-function log(t) { S.g.log.push(t); }
-
-function guess(L) {
-  const g = S.g;
-  if (!g || g.over || !g.ready || g.found.includes(L) || g.wrong.includes(L)) return;
-  const p = cur(), name = S.players[p].name;
-  const c = [...g.word].filter(x => x === L).length;
-  g.last = null;
-  if (c) {
-    g.found.push(L); g.last = L;
-    addPts(p, 10 * c);
-    log(`${name} : ${L}, bonne lettre (+${10 * c})`);
-    if (!hidden()) return finish(true, p);
-    if (!S.settings.keep) nextTurn();
-  } else {
-    g.wrong.push(L); g.errors++;
-    log(`${name} : ${L}, raté`);
-    if (g.errors >= S.settings.lives) return finish(false);
-    nextTurn();
-  }
-  save(); render();
-}
-
-function guessWord() {
-  const g = S.g, input = $('wguess');
-  if (!g || g.over || !g.ready) return;
-  const t = input.value.trim();
-  const v = norm(t).replace(/[^A-Z]/g, '');
-  if (!v) return;
-  input.value = '';
-  const p = cur(), name = S.players[p].name;
-  if (v === g.word.replace(/[^A-Z]/g, '')) {
-    const h = hidden();
-    addPts(p, 10 * h);
-    for (const c of g.word) if (isL(c) && !g.found.includes(c)) g.found.push(c);
-    log(`${name} trouve le mot entier (+${10 * h})`);
-    return finish(true, p);
-  }
-  g.errors++;
-  log(`${name} propose « ${t} », raté`);
-  if (g.errors >= S.settings.lives) return finish(false);
-  nextTurn();
-  save(); render();
-}
-
-function finish(won, p) {
-  const g = S.g;
-  g.over = won ? 'win' : 'lose';
-  g.winner = won ? p : -1;
-  g.last = null;
-  if (won) addPts(p, 50);
-  if (g.custom && g.leader >= 0) {
-    const bonus = 5 * g.errors + (won ? 0 : 30);
-    if (bonus) addPts(g.leader, bonus);
-  }
-  save(); render();
-}
-
-function nextRound() {
-  S.round++;
-  S.g = null;
-  S.screen = S.round >= totalRounds() ? 'end' : 'choose';
-  save(); render();
-  scrollTo(0, 0);
-}
-
-/* ---------- événements ---------- */
-$('kb').innerHTML = LAYOUT.map(r => `<div class="kr">${[...r].map(c => `<button class="key" data-k="${c}">${c}</button>`).join('')}</div>`).join('');
-$('kb').addEventListener('click', e => { const k = e.target.closest('.key'); if (k) guess(k.dataset.k); });
-$('themes').innerHTML = THEMES.map(t => `<button class="theme" data-t="${t.id}">${t.name}<small>${t.w.length} mots</small></button>`).join('')
-  + `<button class="theme all" data-t="all">Tous les thèmes<small>Surprise !</small></button>`;
-$('themes').addEventListener('click', e => { const b = e.target.closest('.theme'); if (b) pickRandom(b.dataset.t); });
-
-$('padd').addEventListener('click', addPlayer);
-$('pname').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
-$('plist').addEventListener('click', e => {
-  const b = e.target.closest('[data-rm]'); if (!b) return;
-  S.players.splice(+b.dataset.rm, 1); save(); render();
-});
-$('lives').addEventListener('change', e => { S.settings.lives = +e.target.value; save(); });
-$('laps').addEventListener('change', e => { S.settings.laps = +e.target.value; save(); });
-$('keep').addEventListener('change', e => { S.settings.keep = e.target.checked; save(); });
-$('start').addEventListener('click', startGame);
-
-$('cshow').addEventListener('click', () => {
-  const i = $('cword'), show = i.type === 'password';
-  i.type = show ? 'text' : 'password';
-  $('cshow').textContent = show ? 'Cacher' : 'Voir';
-});
-$('cgo').addEventListener('click', submitCustom);
-$('cword').addEventListener('keydown', e => { if (e.key === 'Enter') submitCustom(); });
-$('chint').addEventListener('keydown', e => { if (e.key === 'Enter') submitCustom(); });
-
-$('hoGo').addEventListener('click', () => { S.g.ready = true; save(); render(); });
-$('wgo').addEventListener('click', guessWord);
-$('wguess').addEventListener('keydown', e => { if (e.key === 'Enter') guessWord(); });
-$('rNext').addEventListener('click', nextRound);
-
-$('quit').addEventListener('click', () => { $('confirm').hidden = false; $('cfNo').focus(); });
-$('cfNo').addEventListener('click', () => { $('confirm').hidden = true; });
-$('cfYes').addEventListener('click', () => {
-  $('confirm').hidden = true;
-  S.screen = 'setup'; S.g = null; S.round = 0;
-  S.players.forEach(p => p.score = 0);
-  save(); render();
-});
-$('again').addEventListener('click', startGame);
-$('newgame').addEventListener('click', () => { S.screen = 'setup'; S.players.forEach(p => p.score = 0); save(); render(); });
-
-document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('confirm').hidden && e.key === 'Escape') { $('confirm').hidden = true; return; }
-  if (S.screen !== 'play' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  const g = S.g;
-  if (g.over && e.key === 'Enter') { nextRound(); e.preventDefault(); return; }
-  if (!g.ready && e.key === 'Enter') { g.ready = true; save(); render(); e.preventDefault(); return; }
-  const k = norm(e.key);
-  if (k.length === 1 && isL(k)) { guess(k); e.preventDefault(); }
-});
-
-/* ---------- démarrage ---------- */
-mountArt($('heroArt'));
-mountArt($('art'));
-function start(d) {
-  let s = d && d.screen ? d : null;
-  if (!s) try { s = JSON.parse(localStorage.getItem('pendu.state')); } catch (e) {}
-  S = s && s.screen && Array.isArray(s.players) ? s : fresh();
-  if (!S.players.length) try {
-    (JSON.parse(localStorage.getItem('pendu.names')) || []).forEach(name => S.players.push({name, score: 0}));
-  } catch (e) {}
-  if (S.screen === 'play' && !S.g) S.screen = 'choose';
-  window.claude?.hot?.snapshot?.(() => S);
-  render();
-}
-const h = window.claude?.hot;
-h?.ready ? h.ready(start) : start(h?.data ?? {});
-}
-</script>
+<script src="js/words.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>

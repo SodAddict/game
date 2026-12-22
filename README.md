@@ -1,15 +1,20 @@
 # Le Pendu
 
-Jeu du pendu dans le navigateur, à plusieurs sur le même écran (ordinateur, tablette ou téléphone).
+Jeu du pendu dans le navigateur, à plusieurs : **sur le même écran** ou **en ligne**, chacun sur son appareil (ordinateur, tablette, téléphone).
 
-## Jouer
+En ligne : https://pendu.novabyte-lab.com
 
-Ouvrir `index.html` dans un navigateur : aucune installation, aucun serveur nécessaire.
+## Modes de jeu
+
+- **Sur ce même écran** : on ajoute les joueurs et on se passe l'appareil.
+- **En ligne, à distance** : l'hôte crée une salle et partage le code à 5 caractères (ou le lien d'invitation). Les autres rejoignent depuis n'importe où dans le monde. Si un joueur se déconnecte, son tour est sauté ; il retrouve son score en revenant avec le même prénom. Si l'hôte ferme la page, la partie s'arrête.
+
+La connexion en ligne est en pair-à-pair (WebRTC, via [PeerJS](https://peerjs.com) et son serveur public gratuit) : pas de serveur à héberger, le site reste 100 % statique.
 
 ## Règles
 
 - Chaque manche, un **meneur** (à tour de rôle) choisit :
-  - **un mot secret** (avec un indice facultatif) : il ne joue pas cette manche ;
+  - **un mot secret de son choix** (avec un indice facultatif) : il ne joue pas cette manche ;
   - ou **un mot au hasard** dans un thème : tout le monde devine, lui compris.
 - Les joueurs proposent des lettres **chacun leur tour** (option : une bonne lettre = on rejoue).
 - On peut tenter le mot entier : s'il est faux, ça compte comme une erreur.
@@ -24,4 +29,16 @@ Ouvrir `index.html` dans un navigateur : aucune installation, aucun serveur néc
 
 Réglages : 6, 8 ou 10 erreurs permises, durée de la partie (1 à 3 tours de meneur).
 
-Les thèmes et leurs mots se trouvent dans la constante `THEMES` de `index.html`.
+## Thèmes
+
+11 thèmes de 100 mots chacun, dans [js/words.js](js/words.js). Le thème « Torride » (18+) est exclu du tirage « Tous les thèmes ».
+
+## Fichiers
+
+- `index.html` : la page
+- `css/style.css` : le style (responsive, thème clair et sombre)
+- `js/words.js` : les thèmes et les mots
+- `js/game.js` : les règles, l'affichage et le mode en ligne
+- `CNAME` : le domaine utilisé par GitHub Pages
+
+Pour jouer en local sans Internet : ouvrir `index.html` (le mode en ligne demande une connexion).
