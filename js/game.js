@@ -76,6 +76,8 @@ function drawArt(el, shown, mood) {
 /* ---------- rendu ---------- */
 function render() {
   for (const s of ['setup', 'choose', 'play', 'end']) $('s-' + s).hidden = S.screen !== s;
+  // les fenêtres de manche n'existent que sur l'écran de jeu (renderPlay les rouvre si besoin)
+  if (S.screen !== 'play') $('result').hidden = $('handoff').hidden = true;
   if (S.screen !== lastScreen) { lastScreen = S.screen; scrollTo(0, 0); }
   $('quit').hidden = S.screen === 'setup';
   $('quit').textContent = online() ? 'Quitter la salle' : 'Quitter la partie';
