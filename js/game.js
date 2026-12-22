@@ -80,7 +80,12 @@ function render() {
   $('quit').hidden = S.screen === 'setup';
   $('quit').textContent = online() ? 'Quitter la salle' : 'Quitter la partie';
   $('net').hidden = !online();
+  // petit écran : quand ton tour arrive, la discussion se replie pour libérer le clavier
+  const turnNow = online() && S.screen === 'play' && !!S.g && !S.g.over && myTurn();
+  if (turnNow && !wasMyTurn && chatOpen && innerWidth < 1000) chatOpen = false;
+  wasMyTurn = turnNow;
   document.body.classList.toggle('online', online());
+  document.body.classList.toggle('chat-open', online() && chatOpen);
   $('chatBtn').hidden = !online() || chatOpen;
   $('chat').hidden = !online() || !chatOpen;
   $('net').textContent = online() ? 'En ligne · salle ' + NET.code : '';
@@ -543,7 +548,7 @@ async function joinRoom(codeArg) {
 }
 
 /* ---------- discussion (en ligne seulement ; l'hôte relaie tous les messages) ---------- */
-let CHAT = [], unread = 0, chatOpen = false, peekT = 0;
+let CHAT = [], unread = 0, chatOpen = false, peekT = 0, wasMyTurn = false;
 const myName = () => (S.players[me()] || {}).name;
 
 // Pendant une manche, un message qui contient le mot secret est masqué pour tout le monde.
@@ -729,6 +734,9 @@ $('newgame').addEventListener('click', () => {
   S.players.forEach(p => p.score = 0);
   commit();
 });
+
+// fermer proprement la connexion quand la page se ferme : les autres le voient tout de suite
+addEventListener('pagehide', () => { if (online() && NET.peer) try { NET.peer.destroy(); } catch (e) {} });
 
 $('chatBtn').addEventListener('click', () => toggleChat(true));
 $('chatPeek').addEventListener('click', () => toggleChat(true));
