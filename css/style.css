@@ -19,6 +19,8 @@ header h1{font-size:clamp(36px,6vw,52px)}
 header h1 span{color:var(--red)}
 #info{color:var(--muted);font-weight:600}
 #net{font-size:14px;font-weight:800;padding:2px 12px;border-radius:999px;background:var(--ink);color:var(--paper)}
+#journalBtn{margin-inline-start:auto}
+#journalBtn:not([hidden])+#quit{margin-inline-start:0}
 #quit{margin-inline-start:auto}
 .btn{min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800}
 .btn:hover{background:var(--line)}
@@ -135,6 +137,23 @@ label{font-weight:700}
 .overlay .big{font-family:"Patrick Hand",cursive;font-size:clamp(30px,6vw,44px);letter-spacing:.06em;overflow-wrap:anywhere}
 .deltas{list-style:none;padding:0;margin:0;display:grid;gap:4px}
 .deltas li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--edge);padding:4px 0}
+
+/* journal */
+#journal{z-index:15}
+.overlay .jcard{max-width:680px;text-align:start;max-height:min(86dvh,760px);grid-template-rows:auto minmax(0,1fr) auto}
+.jhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jhead h2{font-size:clamp(30px,5vw,40px)}
+#jList{list-style:none;margin:0;padding:0 4px 0 0;overflow-y:auto;display:grid;gap:2px;align-content:start;min-height:120px}
+#jList li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:5px 0;border-bottom:1px dashed var(--edge);font-size:15px}
+#jList time{color:var(--muted);font-size:13px;padding-top:2px}
+#jList span{overflow-wrap:anywhere}
+#jList .j-round{border:0;margin-top:14px;padding-top:6px}
+#jList .j-round:first-child{margin-top:0}
+#jList .j-round span{font-family:"Patrick Hand",cursive;font-size:24px;line-height:1.1}
+#jList .j-ko span{color:var(--red)}
+#jList .j-win span,#jList .j-lose span{font-weight:800}
+#jList .j-lose span{color:var(--red)}
+#jList .j-pts span,#jList .j-sys span{color:var(--muted)}
 
 /* fin */
 #s-end{display:grid;gap:20px;max-width:760px}

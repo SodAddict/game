@@ -21,7 +21,7 @@ let S;
 let NET = {role: 'local'};
 let tab = 'local';
 let lastScreen = null;
-const fresh = () => ({screen: 'setup', online: false, players: [], settings: {lives: 8, laps: 1, keep: true}, round: 0, used: [], g: null});
+const fresh = () => ({screen: 'setup', online: false, players: [], settings: {lives: 8, laps: 1, keep: true}, round: 0, used: [], g: null, journal: []});
 
 const online = () => NET.role !== 'local';
 const isClient = () => NET.role === 'client';
@@ -80,6 +80,9 @@ function render() {
   if (S.screen !== 'play') $('result').hidden = $('handoff').hidden = true;
   if (S.screen !== lastScreen) { lastScreen = S.screen; scrollTo(0, 0); }
   $('quit').hidden = S.screen === 'setup';
+  $('journalBtn').hidden = S.screen === 'setup' || !(S.journal || []).length;
+  if (S.screen === 'setup') $('journal').hidden = true;
+  if (!$('journal').hidden) renderJournal();
   $('quit').textContent = online() ? 'Quitter la salle' : 'Quitter la partie';
   $('net').hidden = !online();
   // petit écran : quand ton tour arrive, la discussion se replie pour libérer le clavier
@@ -269,9 +272,20 @@ function validWord(raw) {
   return '';
 }
 
+/* ---------- journal de la partie ----------
+   k : round (début de manche), ok, ko, win, lose, pts, sys. Jamais le mot secret avant la fin de la manche. */
+function jr(k, t) {
+  if (!Array.isArray(S.journal)) S.journal = [];
+  S.journal.push({r: S.round + 1, k, t, at: Date.now()});
+  if (S.journal.length > 800) S.journal.shift();
+}
+const ptsList = d => Object.entries(d).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${S.players[i].name} +${v}`).join(', ');
+
 function startGame() {
   S.players.forEach(p => p.score = 0);
   S.round = 0; S.used = []; S.g = null; S.screen = 'choose';
+  S.journal = [];
+  jr('sys', `Début de la partie · ${S.players.map(p => p.name).join(', ')} · ${S.settings.lives} erreurs permises · ${totalRounds()} ${S.players.length === 1 ? 'mots' : 'manches'}`);
   if (!online()) try { localStorage.setItem('pendu.names', JSON.stringify(S.players.map(p => p.name))); } catch (e) {}
 }
 
@@ -292,6 +306,11 @@ function beginRound(raw, theme, hint, setter) {
     found: [], wrong: [], errors: 0, over: null, winner: -1, delta: {}, log: [], last: null, ready: !custom || online()};
   fixTurn();
   S.screen = 'play';
+  const label = (S.players.length === 1 ? 'Mot ' : 'Manche ') + (S.round + 1);
+  jr('round', custom
+    ? `${label} · ${S.players[setter].name} choisit un mot secret de ${[...S.g.word].filter(isL).length} lettres${hint ? ` (indice : ${hint})` : ''}`
+    : `${label} · mot au hasard, thème ${theme}`);
+  if (S.players.length > 1) jr('sys', `${S.players[cur()].name} commence`);
 }
 
 function pickRandom(id) {
@@ -318,11 +337,13 @@ function guessLetter(L) {
     g.found.push(L); g.last = L;
     addPts(p, 10 * c);
     g.log.push(`${name} : ${L}, bonne lettre (+${10 * c})`);
+    jr('ok', `${name} propose ${L} : bonne lettre${c > 1 ? ` ×${c}` : ''} (+${10 * c})`);
     if (!hiddenCount()) return finish(true, p);
     if (!S.settings.keep) nextTurn();
   } else {
     g.wrong.push(L); g.errors++;
     g.log.push(`${name} : ${L}, raté`);
+    jr('ko', `${name} propose ${L} : raté (erreur ${g.errors}/${S.settings.lives})`);
     if (g.errors >= S.settings.lives) return finish(false);
     nextTurn();
   }
@@ -339,10 +360,12 @@ function guessWord(t) {
     addPts(p, 10 * h);
     for (const c of g.word) if (isL(c) && !g.found.includes(c)) g.found.push(c);
     g.log.push(`${name} trouve le mot entier (+${10 * h})`);
+    jr('ok', `${name} propose le mot entier : trouvé (+${10 * h})`);
     return finish(true, p);
   }
   g.errors++;
   g.log.push(`${name} propose « ${String(t).slice(0, 30)} », raté`);
+  jr('ko', `${name} propose le mot « ${String(t).slice(0, 30)} » : raté (erreur ${g.errors}/${S.settings.lives})`);
   if (g.errors >= S.settings.lives) return finish(false);
   nextTurn();
 }
@@ -356,12 +379,23 @@ function finish(won, p) {
     const bonus = 5 * g.errors + (won ? 0 : 30);
     if (bonus) addPts(g.leader, bonus);
   }
+  const W = g.raw.toUpperCase();
+  jr(won ? 'win' : 'lose', won
+    ? `${S.players[p].name} trouve « ${W} » (${g.errors} erreur${g.errors > 1 ? 's' : ''})`
+    : `Pendu ! Le mot était « ${W} »`);
+  const pl = ptsList(g.delta);
+  if (pl) jr('pts', 'Points de la manche : ' + pl);
 }
 
 function nextRound() {
   S.round++;
   S.g = null;
   S.screen = S.round >= totalRounds() ? 'end' : 'choose';
+  if (S.screen === 'end') {
+    S.round--; // l'entrée appartient à la dernière manche jouée
+    jr('sys', 'Fin de la partie · ' + [...S.players].sort((a, b) => b.score - a.score).map((p, i) => `${i + 1}. ${p.name} (${p.score} pts)`).join(', '));
+    S.round++;
+  }
 }
 
 // Toute action de jeu passe par ici. actor = index du joueur qui agit (null sur le même écran).
@@ -468,6 +502,7 @@ function hostConn(conn) {
       conn.pName = S.players[i].name;
       conn.send({t: 'welcome', me: i, code: NET.code});
       conn.send({t: 'history', list: CHAT.slice(-50)});
+      if (S.screen !== 'setup') jr('sys', `${S.players[i].name} ${conn.back ? 'revient dans la partie' : 'rejoint la partie'}`);
       commit();
       sysChat(`${S.players[i].name} ${conn.back ? 'est de retour' : 'a rejoint la salle'}`);
     } else if (m.t === 'act') {
@@ -494,6 +529,7 @@ function hostConn(conn) {
       for (const [c, j] of NET.conns) if (j > i) { NET.conns.set(c, j - 1); if (c.open) c.send({t: 'welcome', me: j - 1, code: NET.code}); }
     } else {
       S.players[i].off = true;
+      jr('sys', `${gone} s'est déconnecté${S.g && !S.g.over && cur() === i ? ', son tour passe' : ''}`);
       if (S.g && !S.g.over && cur() === i) nextTurn();
     }
     commit();
@@ -548,6 +584,20 @@ async function joinRoom(codeArg) {
     peer.destroy();
   });
 }
+
+/* ---------- affichage du journal ---------- */
+const hhmm = t => new Date(t || 0).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+function renderJournal() {
+  const list = S.journal || [];
+  $('jList').innerHTML = list.map(e => `<li class="j-${esc(e.k)}"><time>${hhmm(e.at)}</time><span>${esc(e.t)}</span></li>`).join('')
+    || '<li class="j-sys"><span>Rien pour l\'instant.</span></li>';
+  $('jCount').textContent = list.length ? `${list.length} événement${list.length > 1 ? 's' : ''}` : '';
+  $('jList').scrollTop = $('jList').scrollHeight;
+}
+function journalText() {
+  return 'Journal de la partie · Le Pendu\n' + (S.journal || []).map(e => `[${hhmm(e.at)}] ${e.k === 'round' ? '\n== ' + e.t + ' ==' : e.t}`).join('\n');
+}
+function openJournal() { $('journal').hidden = false; renderJournal(); $('jClose').focus(); }
 
 /* ---------- discussion (en ligne seulement ; l'hôte relaie tous les messages) ---------- */
 let CHAT = [], unread = 0, chatOpen = false, peekT = 0, wasMyTurn = false;
@@ -740,6 +790,22 @@ $('newgame').addEventListener('click', () => {
 // fermer proprement la connexion quand la page se ferme : les autres le voient tout de suite
 addEventListener('pagehide', () => { if (online() && NET.peer) try { NET.peer.destroy(); } catch (e) {} });
 
+$('journalBtn').addEventListener('click', openJournal);
+$('endJournal').addEventListener('click', openJournal);
+$('jClose').addEventListener('click', () => { $('journal').hidden = true; });
+$('jCopy').addEventListener('click', async () => {
+  const txt = journalText();
+  let done = false;
+  try { await navigator.clipboard.writeText(txt); done = true; } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { done = document.execCommand('copy'); } catch (e2) {}
+    ta.remove();
+  }
+  $('jCopy').textContent = done ? 'Journal copié !' : 'Copie impossible';
+  setTimeout(() => { $('jCopy').textContent = 'Copier le journal'; }, 2500);
+});
 $('chatBtn').addEventListener('click', () => toggleChat(true));
 $('chatPeek').addEventListener('click', () => toggleChat(true));
 $('chatClose').addEventListener('click', () => toggleChat(false));
@@ -747,7 +813,7 @@ $('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat(); 
 
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') { $('confirm').hidden = true; $('notice').hidden = true; if (chatOpen) toggleChat(false); return; }
+  if (e.key === 'Escape') { $('confirm').hidden = true; $('notice').hidden = true; $('journal').hidden = true; if (chatOpen) toggleChat(false); return; }
   if (S.screen !== 'play' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   const g = S.g;
   if (g.over && e.key === 'Enter') { if (!isClient()) act({k: 'next'}); e.preventDefault(); return; }
@@ -764,6 +830,7 @@ let saved = null;
 try { saved = JSON.parse(localStorage.getItem('pendu.state')); } catch (e) {}
 S = saved && saved.screen && Array.isArray(saved.players) && !saved.online ? saved : freshWithNames();
 if (S.screen === 'play' && !S.g) S.screen = 'choose';
+if (!Array.isArray(S.journal)) S.journal = [];
 try { $('oname').value = localStorage.getItem('pendu.me') || ''; } catch (e) {}
 
 // lien d'invitation : ?salle=CODE
