@@ -80,6 +80,9 @@ function render() {
   $('quit').hidden = S.screen === 'setup';
   $('quit').textContent = online() ? 'Quitter la salle' : 'Quitter la partie';
   $('net').hidden = !online();
+  document.body.classList.toggle('online', online());
+  $('chatBtn').hidden = !online() || chatOpen;
+  $('chat').hidden = !online() || !chatOpen;
   $('net').textContent = online() ? 'En ligne · salle ' + NET.code : '';
   const n = S.players.length;
   $('info').textContent = (S.screen === 'choose' || S.screen === 'play')
@@ -422,6 +425,7 @@ async function createRoom() {
   const peer = new Peer(PREFIX + code);
   peer.on('open', () => {
     NET = {role: 'host', peer, code, me: 0, conns: new Map()};
+    CHAT = []; unread = 0;
     S = fresh();
     S.online = true;
     S.players = [{name, score: 0}];
@@ -447,6 +451,7 @@ function hostConn(conn) {
         if (!S.players[i].off) { conn.send({t: 'err', msg: 'Ce prénom est déjà pris dans la salle.'}); setTimeout(() => conn.close(), 500); return; }
         S.players[i].off = false; // retour d'un joueur déconnecté : il retrouve son score
         if (S.g && !S.g.over) fixTurn();
+        conn.back = true;
       } else {
         if (S.players.length >= 10) { conn.send({t: 'err', msg: 'La salle est pleine (10 joueurs).'}); setTimeout(() => conn.close(), 500); return; }
         S.players.push({name, score: 0});
@@ -455,10 +460,19 @@ function hostConn(conn) {
       NET.conns.set(conn, i);
       conn.pName = S.players[i].name;
       conn.send({t: 'welcome', me: i, code: NET.code});
+      conn.send({t: 'history', list: CHAT.slice(-50)});
       commit();
+      sysChat(`${S.players[i].name} ${conn.back ? 'est de retour' : 'a rejoint la salle'}`);
     } else if (m.t === 'act') {
       const i = NET.conns.get(conn);
       if (i != null) apply(m.a, i);
+    } else if (m.t === 'chat') {
+      const i = NET.conns.get(conn), now = Date.now();
+      if (i == null) return;
+      conn.chatT = (conn.chatT || []).filter(t => now - t < 5000);
+      if (conn.chatT.length >= 5) return; // anti-spam : 5 messages max par tranche de 5 s
+      conn.chatT.push(now);
+      hostChat(i, m.text);
     }
   });
   const drop = () => {
@@ -466,6 +480,7 @@ function hostConn(conn) {
     const i = NET.conns.get(conn);
     if (i == null) return;
     NET.conns.delete(conn);
+    const gone = S.players[i] ? S.players[i].name : '';
     if (S.screen === 'setup') {
       // dans le salon, on retire simplement le joueur et on renumérote les autres
       S.players.splice(i, 1);
@@ -475,6 +490,7 @@ function hostConn(conn) {
       if (S.g && !S.g.over && cur() === i) nextTurn();
     }
     commit();
+    if (gone) sysChat(`${gone} a quitté la salle`);
   };
   conn.on('close', drop);
   conn.on('error', drop);
@@ -502,6 +518,11 @@ async function joinRoom(codeArg) {
       } else if (m.t === 'state' && welcomed) {
         S = m.s;
         render();
+      } else if (m.t === 'history' && welcomed) {
+        CHAT = Array.isArray(m.list) ? m.list : [];
+        renderChat();
+      } else if (m.t === 'chat' && welcomed && m.m) {
+        pushChat(m.m);
       } else if (m.t === 'err') {
         clearTimeout(timer);
         status(m.msg);
@@ -521,10 +542,71 @@ async function joinRoom(codeArg) {
   });
 }
 
+/* ---------- discussion (en ligne seulement ; l'hôte relaie tous les messages) ---------- */
+let CHAT = [], unread = 0, chatOpen = false, peekT = 0;
+const myName = () => (S.players[me()] || {}).name;
+
+// Pendant une manche, un message qui contient le mot secret est masqué pour tout le monde.
+function maskSecret(text) {
+  const g = S.g;
+  if (S.screen !== 'play' || !g || g.over) return text;
+  const w = g.word.replace(/[^A-Z]/g, '');
+  return w.length >= 3 && norm(text).replace(/[^A-Z]/g, '').includes(w) ? '(message masqué : il contenait le mot secret)' : text;
+}
+function broadcastChat(m) {
+  for (const [c] of NET.conns) if (c.open) c.send({t: 'chat', m});
+  pushChat(m);
+}
+function hostChat(i, text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!t || !S.players[i]) return;
+  broadcastChat({from: S.players[i].name, text: maskSecret(t), at: Date.now()});
+}
+function sysChat(text) { if (NET.role === 'host') broadcastChat({from: null, text, at: Date.now()}); }
+
+function pushChat(m) {
+  CHAT.push(m);
+  if (CHAT.length > 150) CHAT.shift();
+  if (!chatOpen && m.from && m.from !== myName()) {
+    unread++;
+    $('chatPeek').innerHTML = `<b>${esc(m.from)}</b> ${esc(m.text)}`;
+    $('chatPeek').hidden = false;
+    clearTimeout(peekT);
+    peekT = setTimeout(() => { $('chatPeek').hidden = true; }, 4000);
+  }
+  renderChat();
+}
+function renderChat() {
+  const mine = myName();
+  $('chatList').innerHTML = CHAT.map(m => {
+    const t = new Date(m.at || 0).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+    if (!m.from) return `<li class="sys">${esc(m.text)} · ${t}</li>`;
+    return `<li class="${m.from === mine ? 'mine' : ''}"><b>${esc(m.from)} <span>${t}</span></b>${esc(m.text)}</li>`;
+  }).join('') || '<li class="sys">Aucun message pour l\'instant. Dis bonjour !</li>';
+  $('chatList').scrollTop = $('chatList').scrollHeight;
+  $('chatBadge').textContent = unread > 9 ? '9+' : unread;
+  $('chatBadge').hidden = !unread;
+}
+function toggleChat(open) {
+  chatOpen = open;
+  if (open) { unread = 0; $('chatPeek').hidden = true; }
+  render();
+  renderChat();
+  if (open) $('chatInput').focus(); else $('chatBtn').focus();
+}
+function sendChat() {
+  const t = $('chatInput').value.trim();
+  if (!t || !online()) return;
+  $('chatInput').value = '';
+  if (isClient()) { try { NET.conn.send({t: 'chat', text: t}); } catch (e) {} }
+  else hostChat(me(), t);
+}
+
 function leave() {
   const peer = NET.peer;
   NET = {role: 'local'};
   if (peer && !peer.destroyed) try { peer.destroy(); } catch (e) {}
+  CHAT = []; unread = 0; chatOpen = false; clearTimeout(peekT); $('chatPeek').hidden = true;
   S = freshWithNames();
   tab = 'online';
   render();
@@ -648,9 +730,14 @@ $('newgame').addEventListener('click', () => {
   commit();
 });
 
+$('chatBtn').addEventListener('click', () => toggleChat(true));
+$('chatPeek').addEventListener('click', () => toggleChat(true));
+$('chatClose').addEventListener('click', () => toggleChat(false));
+$('chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat(); });
+
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Escape') { $('confirm').hidden = true; $('notice').hidden = true; return; }
+  if (e.key === 'Escape') { $('confirm').hidden = true; $('notice').hidden = true; if (chatOpen) toggleChat(false); return; }
   if (S.screen !== 'play' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   const g = S.g;
   if (g.over && e.key === 'Enter') { if (!isClient()) act({k: 'next'}); e.preventDefault(); return; }

@@ -8,6 +8,7 @@ En ligne : https://pendu.novabyte-lab.com
 
 - **Sur ce même écran** : on ajoute les joueurs et on se passe l'appareil.
 - **En ligne, à distance** : l'hôte crée une salle et partage le code à 5 caractères (ou le lien d'invitation). Les autres rejoignent depuis n'importe où dans le monde. Si un joueur se déconnecte, son tour est sauté ; il retrouve son score en revenant avec le même prénom. Si l'hôte ferme la page, la partie s'arrête.
+- **Discussion** (en ligne) : un chat écrit, ouvert depuis le bouton « Discussion », avec compteur de non-lus et historique pour les joueurs qui arrivent. Pendant une manche, un message contenant le mot secret est masqué.
 
 La connexion en ligne est en pair-à-pair (WebRTC, via [PeerJS](https://peerjs.com) et son serveur public gratuit) : pas de serveur à héberger, le site reste 100 % statique.
 

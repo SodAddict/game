@@ -223,6 +223,20 @@
   </div>
 </div>
 
+<button id="chatBtn" class="chat-btn" hidden>Discussion <span id="chatBadge" hidden></span></button>
+<button id="chatPeek" class="chat-peek" hidden></button>
+<aside id="chat" hidden aria-label="Discussion">
+  <header>
+    <h3>Discussion</h3>
+    <button class="btn ghost" id="chatClose">Fermer</button>
+  </header>
+  <ol id="chatList" aria-live="polite"></ol>
+  <form id="chatForm">
+    <input type="text" id="chatInput" maxlength="200" autocomplete="off" placeholder="Écris un message…" aria-label="Message">
+    <button class="btn main" type="submit">Envoyer</button>
+  </form>
+</aside>
+
 <script src="js/words.js"></script>
 <script src="js/game.js"></script>
 </body>
