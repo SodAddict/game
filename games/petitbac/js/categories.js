@@ -1,0 +1,30 @@
+// Catégories toutes prêtes, en français et en anglais (mêmes identifiants : la partie ne garde que l'identifiant).
+// Ajouter une catégorie : une nouvelle entrée { id (a-z, 12 lettres au plus), fr, en }. def: true = cochée par défaut.
+window.CATEGORIES = [
+  {id: 'prenom', fr: 'Prénom', en: 'First name', def: true},
+  {id: 'pays', fr: 'Pays', en: 'Country', def: true},
+  {id: 'ville', fr: 'Ville', en: 'City', def: true},
+  {id: 'animal', fr: 'Animal', en: 'Animal', def: true},
+  {id: 'fruit', fr: 'Fruit ou légume', en: 'Fruit or vegetable', def: true},
+  {id: 'metier', fr: 'Métier', en: 'Job', def: true},
+  {id: 'objet', fr: 'Objet', en: 'Object', def: true},
+  {id: 'sport', fr: 'Sport', en: 'Sport', def: true},
+  {id: 'couleur', fr: 'Couleur', en: 'Colour'},
+  {id: 'plat', fr: 'Plat ou aliment', en: 'Food or dish'},
+  {id: 'boisson', fr: 'Boisson', en: 'Drink'},
+  {id: 'film', fr: 'Film ou série', en: 'Film or TV show'},
+  {id: 'chanteur', fr: 'Chanteur ou groupe', en: 'Singer or band'},
+  {id: 'celebrite', fr: 'Célébrité', en: 'Famous person'},
+  {id: 'heros', fr: 'Personnage de fiction', en: 'Fictional character'},
+  {id: 'marque', fr: 'Marque', en: 'Brand'},
+  {id: 'instrument', fr: 'Instrument de musique', en: 'Musical instrument'},
+  {id: 'corps', fr: 'Partie du corps', en: 'Body part'},
+  {id: 'vetement', fr: 'Vêtement', en: 'Item of clothing'},
+  {id: 'fleur', fr: 'Fleur ou plante', en: 'Flower or plant'},
+  {id: 'jeu', fr: 'Jeu ou jouet', en: 'Game or toy'},
+  {id: 'maison', fr: 'Dans la maison', en: 'In the house'},
+  {id: 'outil', fr: 'Outil', en: 'Tool'},
+  {id: 'verbe', fr: 'Verbe', en: 'Verb'},
+  {id: 'adjectif', fr: 'Adjectif', en: 'Adjective'},
+  {id: 'long', fr: 'Mot de plus de 8 lettres', en: 'Word of 9+ letters'}
+];

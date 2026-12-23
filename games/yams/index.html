@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'inline-speculation-rules'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yams</title>
+<meta name="description" content="Cinq dés, trois lancers, une feuille de score : le Yams de famille, seul pour battre ton record, contre l'ordinateur, ou jusqu'à 10 en ligne.">
+<meta name="claude:search" content="Jeu de Yams en français et en anglais (Five Dice) : on lance cinq dés jusqu'à trois fois, on garde ceux qu'on veut, puis on inscrit son résultat dans une case de la feuille de score (brelan, carré, full, petite et grande suite, Yams, chance, prime à 63). De 1 à 10 joueurs chacun son tour : seul pour battre son record, sur le même écran, contre un ou plusieurs ordinateurs (3 niveaux) ou en ligne avec un code de salle. Style cahier d'écolier, dés dessinés à la main, journal et discussion. Aussi appelé Yahtzee, Yam's, jeu de dés, poker d'as.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c2e6e'/%3E%3Cg transform='rotate(-10 22 38)'%3E%3Crect x='8' y='24' width='28' height='28' rx='6' fill='%23fbfaf4'/%3E%3Ccircle cx='15' cy='31' r='3' fill='%231c2e6e'/%3E%3Ccircle cx='22' cy='38' r='3' fill='%231c2e6e'/%3E%3Ccircle cx='29' cy='45' r='3' fill='%231c2e6e'/%3E%3C/g%3E%3Cg transform='rotate(12 44 26)'%3E%3Crect x='30' y='12' width='28' height='28' rx='6' fill='%23ff5d6a'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='37' cy='19' r='2.8'/%3E%3Ccircle cx='51' cy='19' r='2.8'/%3E%3Ccircle cx='37' cy='26' r='2.8'/%3E%3Ccircle cx='51' cy='26' r='2.8'/%3E%3Ccircle cx='37' cy='33' r='2.8'/%3E%3Ccircle cx='51' cy='33' r='2.8'/%3E%3C/g%3E%3C/g%3E%3Cpath d='M10 58h44' stroke='%23ffe14d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="../../fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../css/base.css?v=202612231800">
+<link rel="stylesheet" href="css/style.css?v=202612240100">
+<script defer src="../../js/i18n.js?v=202612231800"></script>
+<script defer src="js/strings.js?v=202612240000"></script>
+<script defer src="js/engine.js?v=202612240000"></script>
+<script defer src="js/game.js?v=202612240100"></script>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":".hub-link"},"eagerness":"moderate"}]}</script>
+</head>
+<body>
+<div class="wrap">
+  <a class="hub-link" id="hubLink" href="../../" data-t="hub">← Tous les jeux</a>
+  <header>
+    <h1><span data-t="title">Yams</span><i>.</i></h1>
+    <span id="net" hidden></span>
+    <span id="info"></span>
+    <button class="btn lang" id="langBtn" data-t="lang.other" data-ta="lang.switch">EN</button>
+    <button class="btn" id="journalBtn" data-t="journal" hidden>Journal</button>
+    <button class="btn" id="quit" hidden>Quitter la partie</button>
+  </header>
+
+  <!-- Accueil -->
+  <section id="s-setup">
+    <div class="hero">
+      <div class="art" id="heroArt"></div>
+      <h2 data-th="hero"></h2>
+      <details id="rulesBox">
+        <summary data-t="rules.sum"></summary>
+        <ul class="rules" data-th="rules"></ul>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab" role="tab" data-m="local" id="tabLocal" data-t="tab.local"></button>
+        <button class="tab" role="tab" data-m="online" id="tabOnline" data-t="tab.online"></button>
+      </div>
+
+      <div id="onlineIntro">
+        <div class="field" style="margin:0">
+          <label for="oname" data-t="yourName"></label>
+          <input type="text" id="oname" maxlength="16" data-tp="ph.name" autocomplete="off">
+        </div>
+        <div class="split">
+          <div>
+            <h3 data-t="create.h"></h3>
+            <p class="muted" data-t="create.p"></p>
+            <button class="btn main" id="ocreate" data-t="create.h"></button>
+          </div>
+          <div>
+            <h3 data-t="join.h"></h3>
+            <div class="field" style="margin:0">
+              <label for="ocode" data-t="join.code"></label>
+              <input type="text" id="ocode" maxlength="5" data-tp="ph.code" autocomplete="off">
+            </div>
+            <button class="btn" id="ojoin" data-t="join.h"></button>
+          </div>
+        </div>
+        <p class="err" id="ostatus"></p>
+      </div>
+
+      <div id="roomBox">
+        <p class="muted" data-t="room.code"></p>
+        <div class="code" id="rcode"></div>
+        <div class="row" id="linkRow">
+          <input type="text" id="rlink" readonly data-ta="room.link">
+          <button class="btn" id="rcopy" data-t="copyLink"></button>
+        </div>
+      </div>
+
+      <div id="playersBox">
+        <h2 style="font-size:36px" data-t="players"></h2>
+        <ul id="plist"></ul>
+        <div class="row" id="addRow">
+          <div class="field" style="margin:0">
+            <label for="pname" data-t="add.label"></label>
+            <input type="text" id="pname" maxlength="16" data-tp="ph.name" autocomplete="off">
+          </div>
+          <button class="btn" id="padd" data-t="add"></button>
+        </div>
+        <p class="err" id="perr"></p>
+      </div>
+
+      <div id="optsBox">
+        <div class="opts">
+          <div class="field" style="margin:0">
+            <label for="len" data-t="opt.len"></label>
+            <select id="len">
+              <option value="full" data-t="len.full"></option>
+              <option value="express" data-t="len.express"></option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label for="extra" data-t="opt.extra"></label>
+            <select id="extra">
+              <option value="1" data-t="extra.on"></option>
+              <option value="0" data-t="extra.off"></option>
+            </select>
+          </div>
+          <div class="field" style="margin:0" id="botsField">
+            <label for="bots" data-t="opt.bots"></label>
+            <select id="bots"></select>
+          </div>
+          <div class="field" style="margin:0" id="levelField">
+            <label for="level" data-t="opt.level"></label>
+            <select id="level">
+              <option value="1" data-t="level.1"></option>
+              <option value="2" data-t="level.2"></option>
+              <option value="3" data-t="level.3"></option>
+            </select>
+          </div>
+        </div>
+        <p class="muted tip" id="lenTip" data-t="lenTip" hidden></p>
+        <p class="best-txt" id="bestTxt" hidden></p>
+        <button class="btn main" id="start" style="width:100%"></button>
+        <p class="muted" id="waitTxt" data-t="waitHost"></p>
+        <div class="btns" style="margin-top:10px"><button class="btn ghost" id="leaveRoom" data-t="quitRoom"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jeu -->
+  <section id="s-play" hidden>
+    <div class="card stage">
+      <div id="turn" aria-live="polite"></div>
+      <div id="dice" role="group"></div>
+      <button class="btn main" id="rollBtn"></button>
+      <p class="muted" id="rollInfo" aria-live="polite"></p>
+      <p class="muted keys-help" id="keysHelp" data-t="keysHelp"></p>
+    </div>
+    <div class="sheet-box">
+      <div class="sheet-tools"><button class="btn" id="mineBtn" aria-pressed="false"></button></div>
+      <div class="sheet-wrap" id="sheetWrap"><div id="sheet"></div></div>
+    </div>
+    <div class="side">
+      <div class="card pause" id="pauseBox" hidden>
+        <p id="pauseTxt" style="margin:0"></p>
+        <button class="btn" id="finish" data-t="finish"></button>
+      </div>
+      <p id="spect" class="muted" data-t="spect"></p>
+      <ul id="log"></ul>
+      <div><button class="btn ghost" id="resign" data-t="resign"></button></div>
+    </div>
+  </section>
+
+  <!-- Fin -->
+  <section id="s-end" hidden>
+    <h2 id="endTitle"></h2>
+    <p class="end-sub" id="endSub" hidden></p>
+    <div class="card rank" id="rank"></div>
+    <div class="card best" id="bestBox" hidden>
+      <h3 id="bestTitle"></h3>
+      <ol id="bestList"></ol>
+    </div>
+    <div class="btns" style="justify-content:start">
+      <button class="btn main" id="again" data-t="again"></button>
+      <button class="btn" id="newgame"></button>
+      <button class="btn" id="endJournal" data-t="endJournal"></button>
+    </div>
+    <p class="muted" id="endWait"></p>
+    <div class="sheet-wrap end-sheet" id="endSheet"></div>
+  </section>
+</div>
+
+<div class="overlay" id="journal" hidden>
+  <div class="card jcard" role="dialog" aria-labelledby="jTitle">
+    <div class="jhead">
+      <h2 id="jTitle" data-t="jTitle"></h2>
+      <span class="muted" id="jCount"></span>
+    </div>
+    <ol id="jList"></ol>
+    <div class="btns">
+      <button class="btn" id="jCopy" data-t="jCopy"></button>
+      <button class="btn main" id="jClose" data-t="close"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirm" hidden>
+  <div class="card">
+    <h2 id="cfTitle"></h2>
+    <p class="muted" style="margin:0" id="cfSub"></p>
+    <div class="btns">
+      <button class="btn" id="cfNo" data-t="cf.keep"></button>
+      <button class="btn main" id="cfYes"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="notice" hidden>
+  <div class="card">
+    <h2 id="nTitle"></h2>
+    <p class="muted" style="margin:0" id="nSub"></p>
+    <div class="btns"><button class="btn main" id="nOk" data-t="ok"></button></div>
+  </div>
+</div>
+
+<button id="chatBtn" class="chat-btn" hidden><span data-t="chat"></span> <span id="chatBadge" hidden></span></button>
+<button id="chatPeek" class="chat-peek" hidden></button>
+<aside id="chat" hidden data-ta="chat">
+  <header>
+    <h3 data-t="chat"></h3>
+    <button class="btn ghost" id="chatClose" data-t="close"></button>
+  </header>
+  <ol id="chatList" aria-live="polite"></ol>
+  <div id="emoPop" hidden role="dialog" data-ta="chat.emos"></div>
+  <form id="chatForm">
+    <button class="btn emo-btn" type="button" id="emoBtn" data-ta="chat.emo" aria-expanded="false">😊</button>
+    <input type="text" id="chatInput" maxlength="200" autocomplete="off" data-tp="chat.ph" data-ta="chat.msg">
+    <button class="btn main" type="submit" data-t="chat.send"></button>
+  </form>
+</aside>
+
+</body>
+</html>

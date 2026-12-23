@@ -1,0 +1,97 @@
+:root{color-scheme:light dark;
+  --paper:light-dark(#fbfaf4,#141a2e);--line:light-dark(#d3e1f2,#1f2844);
+  --ink:light-dark(#1c2e6e,#e6ebfa);--muted:light-dark(#56628c,#9ba7c9);
+  --red:light-dark(#d62839,#ff5d6a);--card:light-dark(#ffffff,#1b2240);
+  --hl:#ffe14d;--hlink:#1b1b1b;--edge:light-dark(#c4d2e8,#2e3a60);
+  --p1:light-dark(#d62839,#ff5d6a);--p2:light-dark(#2456c9,#6f9bff);
+  --wood:light-dark(#e3b56b,#d6a95c);--head:light-dark(#d62839,#ff5d6a)}
+input[type=text],select{min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--edge);background:var(--paper);width:100%}
+
+/* marque de joueur (rouge pour celui qui commence, bleu pour l'autre) */
+.tok{--c:var(--p1);position:relative;display:inline-block;flex:none;width:.95em;height:.95em;vertical-align:-.14em;border-radius:50%;
+  background:var(--c);border:max(2px,.1em) solid color-mix(in srgb,var(--c) 62%,#000)}
+.tok.p2{--c:var(--p2)}
+.tok::after{content:"";position:absolute;inset:20%;border-radius:50%;border:max(1px,.06em) dashed rgba(255,255,255,.55)}
+
+/* allumette : bâton couleur bois au trait d'encre, tête rouge */
+.wood{fill:var(--wood);stroke:var(--ink);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.head{fill:var(--head);stroke:color-mix(in srgb,var(--head) 60%,#000);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+
+/* accueil */
+.hero .art{max-width:360px;width:100%;margin-inline:auto;padding:14px 10px 8px;border:3px solid var(--ink);border-radius:18px;background:var(--card);box-shadow:4px 5px 0 var(--edge);transform:rotate(-1.5deg)}
+.art .wood,.art .head{stroke-width:1px}
+.art .strike{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}
+.opts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin:20px 0}
+.secret p{margin:0 0 10px}
+.secret p:last-child{margin:0}
+#secretBox .secret{padding:10px 14px;border:2px dashed var(--edge);border-radius:12px;background:var(--card)}
+.overlay .scard{max-width:600px}
+.scard .secret{text-align:start}
+
+/* jeu */
+#s-play{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#s-play{grid-template-columns:minmax(0,8fr) minmax(0,4fr);align-items:start}}
+.stage{display:grid;gap:14px;align-content:start}
+#match{display:flex;align-items:center;justify-content:center;gap:8px 12px;flex-wrap:wrap;font-family:"Patrick Hand",cursive;font-size:clamp(22px,3.4vw,28px);line-height:1.2}
+.who{display:flex;align-items:center;gap:8px;padding:2px 14px;border-radius:999px;border:2px solid transparent;transition:background .2s}
+.who b{font-weight:400;overflow-wrap:anywhere}
+.who em{font-family:Nunito,sans-serif;font-style:normal;font-size:13px;font-weight:800;color:var(--red)}
+.who.now{background:var(--hl);color:var(--hlink);border-color:var(--hlink)}
+.who.now em{color:var(--hlink)}
+.vs{color:var(--muted);font-size:.8em}
+
+/* la table : 4 rangées en pyramide, ou le tas de 21 rangé en 3 lignes de 7 */
+.table{margin-inline:auto;width:min(100%,560px);padding:clamp(12px,3vw,24px) clamp(8px,2vw,20px);
+  border:3px solid var(--ink);border-radius:20px;background:var(--card);box-shadow:4px 5px 0 var(--edge);overflow:hidden}
+#board{container-type:inline-size;display:grid;gap:clamp(4px,1.6vw,12px);justify-items:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.srow{--gap:clamp(4px,1.2vw,10px);--w:min(56px,calc((100cqw - 6 * var(--gap)) / 7));display:flex;justify-content:center;gap:var(--gap)}
+.srow.heap{display:grid;grid-template-columns:repeat(7,var(--w));row-gap:calc(var(--gap) * 1.5)}
+.stick,.slot{position:relative;flex:none;width:var(--w);height:min(calc(var(--w) * 2.2),94px)}
+.stick{display:block;padding:4px 0;border:0;border-radius:10px;background:transparent;transition:transform .15s,background .15s;-webkit-tap-highlight-color:transparent}
+.stick svg{display:block;width:100%;height:100%;overflow:visible}
+button.stick:disabled{cursor:default}
+#board.locked button.stick{cursor:not-allowed}
+/* au survol, l'allumette et celles à sa droite (pyramide seulement : au tas, 3 au plus) */
+@media(hover:hover){
+  .srow:not(.heap) button.stick:not(:disabled,.sel):hover,.srow:not(.heap) button.stick:not(:disabled):hover~button.stick:not(.sel),
+  .srow.heap button.stick:not(:disabled,.sel):hover{background:color-mix(in srgb,var(--line) 80%,transparent)}
+}
+.stick.sel{background:color-mix(in srgb,var(--hl) 70%,transparent);transform:translateY(-8%) rotate(-5deg)}
+/* place laissée par une allumette prise */
+.slot::before{content:"";position:absolute;inset:14% 36% 6%;border:2px dashed var(--edge);border-radius:6px;opacity:.7}
+.stick.out{position:absolute;inset:0;pointer-events:none;animation:takeout .6s calc(var(--i) * .06s) cubic-bezier(.5,0,.9,.6) forwards}
+@keyframes takeout{0%{transform:translateY(-10%) rotate(-5deg)}100%{transform:translate(140%,-60%) rotate(40deg);opacity:0}}
+#takeRow{min-height:44px}
+#take{min-width:min(100%,260px)}
+#ruleNow{margin:0;text-align:center;font-weight:600}
+#ruleNow b{font-family:"Patrick Hand",cursive;font-size:1.35em;font-weight:400;color:var(--red)}
+.keys-help{margin:0;text-align:center;font-size:14px}
+@media(pointer:coarse){.keys-help{display:none}}
+
+.side{display:grid;gap:14px;align-content:start}
+#turn{font-family:"Patrick Hand",cursive;font-size:clamp(26px,4vw,34px);line-height:1.2;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:1.2em}
+#spect{margin:0;font-weight:700}
+.pause{display:grid;gap:10px;border-color:var(--red)}
+.result{display:grid;gap:10px;border-color:var(--ink)}
+.result h3{font-size:clamp(34px,5vw,44px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#log.late li:first-child{animation:fade .3s .5s both}
+@keyframes fade{from{opacity:0}}
+#queue{margin:0;font-weight:600}
+#resign{padding-inline:0}
+.chip{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:12px;border:2px solid var(--edge);background:var(--card)}
+.chip .tok{font-size:20px}
+
+/* fin : un prénom long sans espace ne doit pas déborder sur petit écran */
+#endTitle,.result h3{overflow-wrap:anywhere}
+
+/* journal */
+#jList .j-win span{font-weight:800}
+
+/* tablette et mobile */
+@media(max-width:600px){
+  .hero .art{max-width:220px}
+  #s-play{gap:14px}
+  .stage{padding:8px;gap:10px}
+  .table{border-radius:14px;border-width:2px}
+  .chip{padding:6px 12px}
+}

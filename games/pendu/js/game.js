@@ -17,7 +17,10 @@ const norm = s => String(s).replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 const isL = c => c >= 'A' && c <= 'Z';
 const pts = v => t('pts', {n: Math.trunc(+v) || 0});
-const cleanName = s => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+// prénom : du texte seulement, sans caractères invisibles ni de direction (ils permettraient d'imiter un prénom déjà pris)
+const cleanName = s => (typeof s === 'string' ? s : '').normalize('NFC').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, '')
+  .replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '').trim().slice(0, 16);
+const asText = v => typeof v === 'string' ? v : ''; // texte reçu du réseau (un objet piégé ferait lever une exception à la conversion)
 // nom d'un thème dans la langue de l'affichage
 const themeName = id => ((LISTS[I18N.lang] || LISTS.fr).find(x => x.id === id) || {}).name || '';
 
@@ -61,8 +64,9 @@ function vars(v) {
   if ('p' in o) o.p = pn(o.p);
   if (typeof v.tid === 'string') o.theme = themeName(v.tid);
   if (Array.isArray(v.ps)) o.ps = v.ps.map(pn).join(', ');
-  if (Array.isArray(v.d)) o.d = v.d.map(([i, x]) => `${pn(i)} +${x}`).join(', ');
-  if (Array.isArray(v.rank)) o.rank = v.rank.map(([i, x], k) => `${k + 1}. ${pn(i)} (${pts(x)})`).join(', ');
+  // seulement les paires [joueur, points] (un hôte modifié pourrait envoyer autre chose)
+  if (Array.isArray(v.d)) o.d = v.d.filter(Array.isArray).map(([i, x]) => `${pn(i)} +${x}`).join(', ');
+  if (Array.isArray(v.rank)) o.rank = v.rank.filter(Array.isArray).map(([i, x], k) => `${k + 1}. ${pn(i)} (${pts(x)})`).join(', ');
   return o;
 }
 const jText = e => t('j.' + e.m, vars(e.v || {}));
@@ -349,7 +353,7 @@ function beginRound(raw, tid, hint, setter) {
 function pickRandom(id) {
   const list = LISTS[S.wl] || LISTS.fr;
   const themes = id === 'all' ? list.filter(x => !x.adult) : list.filter(x => x.id === id);
-  if (!themes.length) return;
+  if (!themes.length) return false;
   const pool = themes.flatMap(x => x.w.map(w => [w, x.id]));
   let free = pool.filter(([w]) => !S.used.includes(w));
   if (!free.length) { S.used = S.used.filter(w => !pool.some(([x]) => x === w)); free = pool; }
@@ -433,19 +437,33 @@ function nextRound() {
 }
 
 // Toute action de jeu passe par ici. actor = index du joueur qui agit (null sur le même écran).
+// Une action refusée ne change rien : rien à enregistrer ni à renvoyer (sinon une rafale d'actions invalides
+// renverrait l'état complet, journal compris, à tous les invités).
 function apply(a, actor) {
   const free = actor == null, g = S.g;
   const playing = S.screen === 'play' && g && !g.over && g.ready;
   switch (a && a.k) {
-    case 'guess': if (playing && (free || actor === cur())) guessLetter(String(a.L)); break;
-    case 'word': if (playing && (free || actor === cur())) guessWord(String(a.t || '')); break;
-    case 'custom':
-      if (S.screen === 'choose' && (free || actor === chooser()) && S.players.length > 1 && !validWord(String(a.raw || '')))
-        beginRound(String(a.raw).trim().replace(/\s+/g, ' ').slice(0, 30), '', String(a.hint || '').trim().slice(0, 60), free ? leaderIdx() : actor);
+    case 'guess': {
+      const L = asText(a.L);
+      if (!(playing && (free || actor === cur()) && /^[A-Z]$/.test(L) && !g.found.includes(L) && !g.wrong.includes(L))) return;
+      guessLetter(L);
       break;
-    case 'random': if (S.screen === 'choose' && (free || actor === chooser())) pickRandom(String(a.id)); break;
-    case 'next': if (S.screen === 'play' && g && g.over && (free || actor === 0)) nextRound(); break;
-    case 'ready': if (free && g) g.ready = true; break;
+    }
+    case 'word': {
+      const w = asText(a.t);
+      if (!(playing && (free || actor === cur()) && norm(w).replace(/[^A-Z]/g, ''))) return;
+      guessWord(w);
+      break;
+    }
+    case 'custom': {
+      const raw = asText(a.raw);
+      if (!(S.screen === 'choose' && (free || actor === chooser()) && S.players.length > 1 && !validWord(raw))) return;
+      beginRound(raw.trim().replace(/\s+/g, ' ').slice(0, 30), '', asText(a.hint).trim().slice(0, 60), free ? leaderIdx() : actor);
+      break;
+    }
+    case 'random': if (!(S.screen === 'choose' && (free || actor === chooser())) || pickRandom(asText(a.id)) === false) return; break;
+    case 'next': if (!(S.screen === 'play' && g && g.over && (free || actor === 0))) return; nextRound(); break;
+    case 'ready': if (!(free && g && !g.ready)) return; g.ready = true; break;
     default: return;
   }
   commit();
@@ -497,14 +515,20 @@ function status(key, v, ok) {
 }
 function notice(title, sub) { $('nTitle').textContent = t(title); $('nSub').textContent = sub ? t(sub) : ''; $('notice').hidden = false; $('nOk').focus(); }
 
+// connexion en cours (salle créée ou rejointe) : un 2e clic n'en lance pas une autre
+// (sinon une 2e salle restait ouverte en douce) ; relâchée quand la connexion est détruite (échec, « Quitter »)
+let pend = null;
+const busy = () => !!pend && !pend.destroyed;
 async function createRoom() {
   const name = cleanName($('oname').value);
   if (!name) { status('st.name'); $('oname').focus(); return; }
+  if (busy()) return;
+  pend = {destroyed: false};
   remember(name);
   status('st.creating', {}, true);
-  try { await loadPeer(); } catch (e) { status('st.lib'); return; }
+  try { await loadPeer(); } catch (e) { pend = null; status('st.lib'); return; }
   const code = genCode();
-  const peer = new Peer(PREFIX + code);
+  const peer = pend = new Peer(PREFIX + code);
   peer.on('open', () => {
     NET = {role: 'host', peer, code, me: 0, conns: new Map()};
     CHAT = []; unread = 0;
@@ -524,16 +548,30 @@ async function createRoom() {
   });
 }
 
+// hôte : clé de l'appareil de chaque joueur (voir devKey), rangée à part pour ne jamais partir chez les invités
+const KEYS = new WeakMap();
 function hostConn(conn) {
   const refuse = code => { conn.send({t: 'err', code}); setTimeout(() => conn.close(), 500); };
   conn.on('data', m => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
+      // une seule présentation par connexion (sinon un invité modifié créerait des joueurs fantômes, jamais marqués hors ligne)
+      if (conn.hi) return;
+      conn.hi = true;
       const name = cleanName(m.name);
       if (!name) return conn.close();
-      let i = S.players.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+      const key = typeof m.key === 'string' && /^[a-z0-9]{16,64}$/.test(m.key) ? m.key : '';
+      let i = S.players.findIndex(p => p.name.toLowerCase() === name.toLowerCase()), swap = false;
       if (i >= 0) {
-        if (!S.players[i].off) return refuse('nameTaken');
+        const same = !!key && KEYS.get(S.players[i]) === key; // même appareil que la première fois
+        if (!S.players[i].off) {
+          // depuis le même appareil, la nouvelle connexion remplace l'ancienne (pas encore tombée) ; sinon le prénom est pris
+          if (i === 0 || !same) return refuse('nameTaken');
+          for (const [c, j] of NET.conns) if (j === i) { NET.conns.delete(c); try { c.close(); } catch (e) {} }
+          swap = true;
+        } else if (S.screen === 'play' && S.g && !S.g.over && S.g.custom && S.g.leader === i && !same) {
+          return refuse('seat'); // le meneur connaît le mot : pendant sa manche, sa place ne se reprend que depuis son appareil
+        }
         S.players[i].off = false; // retour d'un joueur déconnecté : il retrouve son score
         if (S.g && !S.g.over) fixTurn();
         conn.back = true;
@@ -542,13 +580,14 @@ function hostConn(conn) {
         S.players.push({name, score: 0});
         i = S.players.length - 1;
       }
+      if (key) KEYS.set(S.players[i], key); // gardée chez l'hôte seulement (jamais dans l'état envoyé)
       NET.conns.set(conn, i);
       conn.pName = S.players[i].name;
       conn.send({t: 'welcome', me: i, code: NET.code});
       conn.send({t: 'history', list: CHAT.slice(-50)});
-      if (S.screen !== 'setup') jr('sys', conn.back ? 'back' : 'joined', {p: i});
+      if (S.screen !== 'setup' && !swap) jr('sys', conn.back ? 'back' : 'joined', {p: i});
       commit();
-      sysChat(conn.back ? 'back' : 'joined', S.players[i].name);
+      if (!swap) sysChat(conn.back ? 'back' : 'joined', S.players[i].name);
     } else if (m.t === 'act') {
       const i = NET.conns.get(conn);
       if (i != null) apply(m.a, i);
@@ -587,8 +626,9 @@ function hostConn(conn) {
 /* ---------- un invité ne fait pas confiance à ce que l'hôte envoie ----------
    Tout est revérifié (types, bornes, lettres A-Z, numéros de joueurs) avant affichage :
    un hôte au jeu modifié ne peut ni injecter de code ni faire planter la page des invités. */
-const num = (v, d = 0) => Number.isFinite(+v) ? Math.trunc(+v) : d;
-const str = (v, n) => String(v ?? '').slice(0, n);
+// seulement des nombres et des textes (un objet piégé ferait lever une exception à la conversion)
+const num = (v, d = 0) => (typeof v === 'number' || typeof v === 'string') && Number.isFinite(+v) ? Math.trunc(+v) : d;
+const str = (v, n) => (typeof v === 'number' || typeof v === 'string' ? String(v) : '').slice(0, n);
 const code = (v, n = 12) => str(v, n).replace(/[^a-z]/g, '');
 function cleanMsg(m) {
   if (!m || typeof m !== 'object') return null;
@@ -618,9 +658,9 @@ function cleanState(s) {
   if (!players.length) return null;
   const pi = v => { const i = num(v, -1); return i >= 0 && i < players.length ? i : -1; };
   const set = s.settings || {};
-  const settings = {lives: [6, 8, 10].includes(+set.lives) ? +set.lives : 8, laps: [1, 2, 3].includes(+set.laps) ? +set.laps : 1, keep: !!set.keep};
+  const settings = {lives: [6, 8, 10].includes(num(set.lives)) ? num(set.lives) : 8, laps: [1, 2, 3].includes(num(set.laps)) ? num(set.laps) : 1, keep: !!set.keep};
   const screen = ['setup', 'choose', 'play', 'end'].includes(s.screen) ? s.screen : 'setup';
-  const letters = a => Array.isArray(a) ? [...new Set(a.map(String).filter(x => /^[A-Z]$/.test(x)))] : [];
+  const letters = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string' && /^[A-Z]$/.test(x)))] : [];
   let g = null;
   if (s.g && typeof s.g === 'object') {
     const G = s.g, guessers = (Array.isArray(G.guessers) ? G.guessers : []).slice(0, 10).map(pi).filter(i => i >= 0);
@@ -633,7 +673,7 @@ function cleanState(s) {
         found: letters(G.found), wrong: letters(G.wrong), errors: Math.min(Math.max(0, num(G.errors)), settings.lives),
         over, winner: over === 'win' ? (pi(G.winner) >= 0 ? pi(G.winner) : guessers[0]) : -1, delta,
         log: (Array.isArray(G.log) ? G.log : []).slice(-10).map(l => l && typeof l === 'object' ? {m: code(l.m), v: cleanVars(l.v)} : null).filter(l => l && l.m),
-        last: /^[A-Z]$/.test(G.last) ? G.last : null, ready: true};
+        last: typeof G.last === 'string' && /^[A-Z]$/.test(G.last) ? G.last : null, ready: true};
       if (!g.word) g = null;
     }
   }
@@ -648,19 +688,21 @@ async function joinRoom(codeArg) {
   const rc = String(codeArg || $('ocode').value).trim().toUpperCase();
   if (!name) { status('st.name'); $('oname').focus(); return; }
   if (!/^[A-Z0-9]{5}$/.test(rc)) { status('st.code5'); $('ocode').focus(); return; }
+  if (busy()) return;
+  pend = {destroyed: false};
   remember(name);
   status('st.connecting', {code: rc}, true);
-  try { await loadPeer(); } catch (e) { status('st.lib'); return; }
-  const peer = new Peer();
+  try { await loadPeer(); } catch (e) { pend = null; status('st.lib'); return; }
+  const peer = pend = new Peer();
   let welcomed = false;
   const timer = setTimeout(() => { if (!welcomed) { status('st.noAnswer', {code: rc}); peer.destroy(); } }, 15000);
   peer.on('open', () => {
     const conn = peer.connect(PREFIX + rc, {reliable: true});
-    conn.on('open', () => conn.send({t: 'hello', name}));
+    conn.on('open', () => conn.send({t: 'hello', name, key: devKey()}));
     conn.on('data', m => {
       if (!m || typeof m !== 'object') return;
       if (m.t === 'welcome') {
-        const me = Math.trunc(+m.me);
+        const me = num(m.me, -1);
         if (!(me >= 0 && me < 10)) return;
         if (!welcomed) { welcomed = true; clearTimeout(timer); NET = {role: 'client', peer, conn, code: rc, me}; status(''); }
         NET.me = me;
@@ -675,7 +717,7 @@ async function joinRoom(codeArg) {
         if (c) pushChat(c);
       } else if (m.t === 'err') {
         clearTimeout(timer);
-        status(['nameTaken', 'full'].includes(m.code) ? 'err.' + m.code : 'st.refused');
+        status(['nameTaken', 'full', 'seat'].includes(m.code) ? 'err.' + m.code : 'st.refused');
         welcomed = false;
         peer.destroy();
       }
@@ -731,7 +773,7 @@ function broadcastChat(m) {
   pushChat(m);
 }
 function hostChat(i, text) {
-  const tx = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const tx = asText(text).replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!tx || !S.players[i]) return;
   broadcastChat(hasSecret(tx) ? {from: S.players[i].name, masked: true, text: '', at: Date.now()} : {from: S.players[i].name, text: tx, at: Date.now()});
 }
@@ -817,10 +859,21 @@ function leave() {
   render();
 }
 
+// clé aléatoire de cet appareil (gardée dans le navigateur) : elle seule permet au meneur de reprendre sa place pendant sa manche
+function devKey() {
+  let k = '';
+  try { k = localStorage.getItem('pendu.key') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{16,64}$/.test(k)) {
+    k = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('pendu.key', k); } catch (e) {}
+  }
+  return k;
+}
 function remember(name) { try { localStorage.setItem('pendu.me', name); } catch (e) {} }
 function freshWithNames() {
   const s = fresh();
-  try { (JSON.parse(localStorage.getItem('pendu.names')) || []).forEach(name => s.players.push({name, score: 0})); } catch (e) {}
+  // prénoms retenus : seulement des prénoms valides et distincts
+  try { (JSON.parse(localStorage.getItem('pendu.names')) || []).slice(0, 10).forEach(name => { name = cleanName(name); if (name && !s.players.some(p => p.name.toLowerCase() === name.toLowerCase())) s.players.push({name, score: 0}); }); } catch (e) {}
   return s;
 }
 
@@ -1017,6 +1070,11 @@ if (invite) {
   status($('oname').value ? 'st.invited' : 'st.invitedName', {code: $('ocode').value}, true);
   loadPeer().catch(() => {});
 }
-render();
+try { render(); } catch (e) {
+  // sauvegarde abîmée (elle ferait planter chaque visite) : on l'efface et on repart d'une partie neuve, avec les prénoms retenus
+  try { localStorage.removeItem('pendu.state'); } catch (e2) {}
+  S = freshWithNames();
+  render();
+}
 if (invite && !$('oname').value) $('oname').focus();
 }

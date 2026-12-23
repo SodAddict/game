@@ -13,7 +13,8 @@
   (function () {
     var MOVED = {'pendu': '/games/pendu/', '4enligne': '/games/4enligne/'};
     var first = location.pathname.split('/')[1];
-    if (MOVED[first]) location.replace(MOVED[first] + location.search + location.hash);
+    // hasOwnProperty : /__proto__/ ou /constructor ne doivent pas être pris pour un jeu (boucle de redirection)
+    if (Object.prototype.hasOwnProperty.call(MOVED, first)) location.replace(MOVED[first] + location.search + location.hash);
   })();
 </script>
 <style>

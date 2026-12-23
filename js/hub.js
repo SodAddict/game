@@ -5,19 +5,19 @@ const $ = id => document.getElementById(id);
 
 I18N.add('fr', {
   'doc.title': 'Mini-jeux entre amis',
-  'doc.desc': 'Des mini-jeux à jouer entre amis, sur le même écran ou en ligne : le pendu, 4 en ligne et bientôt d\'autres.',
+  'doc.desc': 'Des mini-jeux à jouer entre amis, sur le même écran ou en ligne : le pendu, 4 en ligne, dessine et devine, petit bac, yams, bataille navale, morpion et allumettes.',
   'title': 'Mini-jeux', 'lang.other': 'EN', 'lang.switch': 'Switch to English',
   'hero': 'Choisis un jeu et <span class="hl">joue entre amis</span>.',
   'sub': 'Sur le même écran ou en ligne, chacun sur son appareil. Gratuit et sans inscription.',
   'play': 'Jouer', 'soon': 'Bientôt', 'new': 'Nouveau',
   'players': ({min, max}) => min === max ? `${min} joueurs` : `${min} à ${max} joueurs`,
   'mode.local': 'Même écran', 'mode.online': 'En ligne', 'mode.bot': 'Contre l\'ordinateur', 'mode.solo': 'Solo',
-  'playAria': 'Jouer à {name}',
+  'playAria': 'Jouer : {name}',
   'foot': 'En ligne, les parties se jouent en direct entre vos appareils (pair à pair) : rien n\'est enregistré sur un serveur.'
 });
 I18N.add('en', {
   'doc.title': 'Mini games to play with friends',
-  'doc.desc': 'Mini games to play with friends, on the same screen or online: hangman, 4 in a row and more to come.',
+  'doc.desc': 'Mini games to play with friends, on the same screen or online: hangman, 4 in a row, draw & guess, categories, five dice, sea battle, five in a row and matchsticks.',
   'title': 'Mini games', 'lang.other': 'FR', 'lang.switch': 'Passer en français',
   'hero': 'Pick a game and <span class="hl">play with friends</span>.',
   'sub': 'On the same screen or online, each on their own device. Free, no sign-up.',
@@ -35,7 +35,9 @@ function render() {
     const name = pick(g.name), [min, max] = g.players || [1, 1];
     const tags = (g.modes || []).map(m => `<li>${esc(t('mode.' + m))}</li>`).join('');
     const badge = g.soon ? `<span class="badge soon">${esc(t('soon'))}</span>` : g.isNew ? `<span class="badge">${esc(t('new'))}</span>` : '';
-    const body = `<div class="art">${g.art || ''}</div>
+    // art : texte SVG, ou fonction de la langue quand le dessin contient des mots
+    const art = typeof g.art === 'function' ? g.art(L) : g.art || '';
+    const body = `<div class="art">${art}</div>
       <div class="body">
         <h2>${esc(name)}${badge}</h2>
         <p>${esc(pick(g.desc))}</p>

@@ -1,0 +1,121 @@
+:root{color-scheme:light dark;
+  --paper:light-dark(#fbfaf4,#141a2e);--line:light-dark(#d3e1f2,#1f2844);
+  --ink:light-dark(#1c2e6e,#e6ebfa);--muted:light-dark(#56628c,#9ba7c9);
+  --red:light-dark(#d62839,#ff5d6a);--card:light-dark(#ffffff,#1b2240);
+  --hl:#ffe14d;--hlink:#1b1b1b;--edge:light-dark(#c4d2e8,#2e3a60);
+  --now:light-dark(#fff8d4,#2a3462);--now2:light-dark(#fdf3c8,#252e58)}
+input[type=text],select{min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--edge);background:var(--paper);width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* accueil : le même dessin que la carte du hub */
+.hero .art{max-width:360px;width:100%;margin-inline:auto;padding:10px;border:3px solid var(--ink);border-radius:18px;background:var(--card);box-shadow:4px 5px 0 var(--edge);transform:rotate(-1.5deg)}
+.art .ink{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.art .red{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round}
+.art .line{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.art .txt{font-family:"Patrick Hand",cursive;font-size:16px;fill:var(--ink)}
+.art .frame{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.art .redd{fill:var(--red);stroke:color-mix(in srgb,var(--red) 62%,#000);stroke-width:1}
+.art .win{fill:none;stroke:var(--hl);stroke-width:4;stroke-linecap:round}
+.opts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin:20px 0}
+.tip{margin:-6px 0 14px;font-size:14px;font-weight:600}
+.best-txt{margin:0 0 14px;font-weight:800;color:var(--red)}
+
+/* jeu */
+/* téléphone : les dés, puis la feuille juste dessous, puis le reste ; grand écran : la feuille à droite */
+#s-play{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "sheet" "side"}
+.stage{grid-area:stage}.sheet-box{grid-area:sheet}.side{grid-area:side}
+@media(min-width:900px){
+  #s-play{grid-template-columns:minmax(300px,4fr) minmax(0,7fr);grid-template-areas:"stage sheet" "side sheet";grid-template-rows:auto 1fr;align-items:start}
+}
+.side{display:grid;gap:12px;align-content:start}
+.stage{display:grid;gap:12px;align-content:start;justify-items:center;text-align:center}
+#turn{font-family:"Patrick Hand",cursive;font-size:clamp(26px,4vw,34px);line-height:1.2;min-height:1.2em}
+/* les 5 dés tiennent dans leur carte, quelle que soit sa largeur (le cadre rouge d'un dé gardé déborde de 6 px) */
+#dice{box-sizing:border-box;width:100%;display:flex;gap:clamp(6px,2.2vw,14px);justify-content:center;padding:12px 4px 20px}
+.die{position:relative;flex:none;width:clamp(40px,calc((100% - 4 * clamp(6px,2.2vw,14px) - 12px) / 5),70px);aspect-ratio:1;padding:0;border:0;background:none;border-radius:14px;transition:transform .15s}
+.die svg{display:block;width:100%;height:100%;overflow:visible}
+.die .body{fill:var(--card);stroke:var(--ink);stroke-width:2.3;stroke-linejoin:round}
+.die .pip{fill:var(--ink)}
+.die.blank .body{fill:var(--paper);stroke:var(--muted);stroke-dasharray:4 3}
+.die:disabled{cursor:default}
+.die:not(:disabled):hover{transform:translateY(-3px) rotate(-2deg)}
+.die.kept,.die.kept:not(:disabled):hover{transform:translateY(-9px)}
+.die.kept .body{stroke:var(--red);stroke-width:2.8}
+.die.kept::after{content:"";position:absolute;inset:-6px;border:3px solid var(--red);border-radius:17px 19px 15px 20px;pointer-events:none}
+.die.kept::before{content:attr(data-kl);position:absolute;inset-inline:-10px;top:calc(100% + 9px);font-size:12px;font-weight:800;line-height:1;color:var(--red)}
+.die.shake svg{animation:shake .4s ease-in-out}
+@keyframes shake{20%{transform:rotate(-14deg) translate(-3px,-2px)}40%{transform:rotate(10deg) translate(3px,1px)}60%{transform:rotate(-8deg) translate(-2px,2px)}80%{transform:rotate(5deg) translate(1px,-1px)}}
+#rollBtn{min-width:min(100%,280px);font-size:18px}
+#rollInfo{margin:0;min-height:1.5em;font-size:15px;max-width:34em}
+.keys-help{margin:0;font-size:14px}
+@media(pointer:coarse){.keys-help{display:none}}
+.pause{display:grid;gap:10px;border-color:var(--red)}
+#spect{margin:0;font-weight:700}
+#log{margin:0}
+#log li.big{color:var(--red)}
+#resign{padding-inline:0}
+
+/* feuille de score : une ligne par case, une colonne par joueur ; la colonne des cases reste fixe */
+.sheet-box{display:grid;gap:8px}
+.sheet-tools{display:flex;justify-content:flex-end;min-height:36px}
+.sheet-tools .btn{min-height:36px;padding:4px 14px;font-size:14px}
+/* position:relative : les « 0 » cachés (.sr, en absolu) des cases barrées restent dans le cadre qui défile, sinon ils élargissent la page */
+.sheet-wrap{position:relative;overflow-x:auto;background:var(--card);border:3px solid var(--ink);border-radius:16px;box-shadow:4px 5px 0 var(--edge);overscroll-behavior-x:contain}
+.sheet{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+.sheet th,.sheet td{border-bottom:1px solid var(--line);padding:2px 6px;text-align:center;height:40px}
+.sheet td,.sheet thead th:not(.cat){border-inline-start:1px dashed var(--edge);min-width:64px}
+.sheet thead th{font-family:"Patrick Hand",cursive;font-weight:400;font-size:22px;line-height:1.05;padding:8px 6px 6px;vertical-align:bottom;border-bottom:2px solid var(--ink)}
+.sheet thead th b{display:block;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:7em;margin-inline:auto}
+.sheet thead th em{display:block;font-family:Nunito,sans-serif;font-style:normal;font-size:12px;font-weight:800;color:var(--red)}
+.sheet thead th.now{background:var(--hl);color:var(--hlink)}
+.sheet thead th.now em{color:var(--hlink)}
+.sheet thead th.off{opacity:.6}
+.sheet .cat{position:sticky;inset-inline-start:0;z-index:1;background:var(--card);text-align:start;font-weight:400;min-width:124px;padding-inline:10px 8px;border-inline-end:2px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.sheet .cat span{display:block;font-family:"Patrick Hand",cursive;font-size:20px;line-height:1.05}
+.sheet .cat small{display:block;font-size:11.5px;line-height:1.2;color:var(--muted)}
+.sheet .corner{z-index:2;font-family:Nunito,sans-serif;font-size:12px;font-weight:800;color:var(--muted)}
+.sheet td{font-family:"Patrick Hand",cursive;font-size:24px;line-height:1}
+.sheet td.now{background:var(--now)}
+.sheet tr.sub td,.sheet tr.sub th{background:var(--paper);height:34px}
+.sheet tr.sub td{font-size:19px}
+.sheet tr.sub td.now{background:var(--now2)}
+.sheet tr.sub td small{display:block;font-family:Nunito,sans-serif;font-size:11px;font-weight:700;color:var(--muted);line-height:1.2}
+.sheet tr.tot td,.sheet tr.tot th{border-top:3px double var(--ink);border-bottom:0;height:46px}
+.sheet tr.tot td{font-size:28px}
+.sheet tr.tot .cat span{font-size:24px}
+/* case barrée : un trait rouge en travers */
+.sheet td.zero{background-image:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--red) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1.5px))}
+.sheet td.new{animation:ink .8s ease-out}
+@keyframes ink{from{background-color:var(--hl);color:var(--red)}}
+.pick{width:100%;min-height:34px;padding:0 4px;border:2px dashed var(--edge);border-radius:8px;background:transparent;color:var(--muted);font-family:"Patrick Hand",cursive;font-size:22px;line-height:1}
+.pick:hover,.pick:focus-visible{border-style:solid;border-color:var(--ink);color:var(--ink);background:var(--card)}
+.pick.nil{opacity:.65}
+.pick small,.pen small{font-size:13px;color:var(--red);margin-inline-start:2px}
+.pen{color:var(--muted);opacity:.75}
+
+/* journal et discussion : les Yams en évidence */
+#jList .j-yams span{font-weight:800;color:var(--red)}
+#chatList li.sys.yams{color:var(--red);font-weight:800}
+
+/* fin */
+.end-sub{margin:-10px 0 0;font-weight:800;font-size:20px;color:var(--red)}
+.best h3{font-size:30px;margin-bottom:8px}
+#bestList{margin:0;padding-inline-start:1.6em;display:grid;gap:4px}
+#bestList b{font-family:"Patrick Hand",cursive;font-size:24px;font-weight:400;margin-inline-end:12px}
+#bestList li.me b{background:var(--hl);color:var(--hlink);padding:0 .2em;border-radius:5px}
+
+/* tablette et mobile */
+@media(max-width:600px){
+  .hero .art{max-width:220px}
+  #s-play{gap:14px}
+  .stage{padding:12px 8px;gap:8px}
+  .sheet-wrap{border-width:2px;border-radius:12px;box-shadow:3px 3px 0 var(--edge)}
+  .sheet .cat{min-width:92px;padding-inline:8px 6px}
+  .sheet .cat small{display:none}
+  .sheet .cat span{font-size:18px}
+  .sheet th,.sheet td{height:36px;padding:2px 4px}
+  .sheet td,.sheet thead th:not(.cat){min-width:50px}
+  .sheet thead th{font-size:19px}
+  .sheet thead th b{max-width:5.5em}
+  .sheet td{font-size:22px}
+}
