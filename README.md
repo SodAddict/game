@@ -2,7 +2,9 @@
 
 Jeu d'alignement dans le navigateur : on lâche des pions dans une grille, le premier qui en aligne quatre gagne. À deux ou plus **sur le même écran**, **contre l'ordinateur** ou **en ligne**, chacun sur son appareil (ordinateur, tablette, téléphone).
 
-En ligne : https://puissance4.novabyte-lab.com
+En ligne : https://puissance4.novabyte-lab.com · fait partie des mini-jeux de https://game.novabyte-lab.com
+
+**En français et en anglais** (« 4 in a Row ») : bouton FR/EN, ou `?lang=en` dans l'adresse. En ligne, chacun garde sa langue, journal et messages compris.
 
 ## Modes de jeu
 
@@ -34,6 +36,8 @@ Au clavier : chiffres 1 à 9 pour jouer dans une colonne, flèches gauche et dro
 
 - `index.html` : la page
 - `css/style.css` : le style (responsive, thème clair et sombre)
+- `js/i18n.js` : les traductions (commun à tous les jeux du hub)
+- `js/strings.js` : les textes du jeu, en français et en anglais
 - `js/engine.js` : la grille, la détection des alignements et l'ordinateur (minimax avec élagage alpha-bêta)
 - `js/game.js` : les règles de la partie, l'affichage et le mode en ligne
 - `CNAME` : le domaine utilisé par GitHub Pages

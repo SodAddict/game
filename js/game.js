@@ -1,8 +1,8 @@
 {
 const C4 = window.C4;
+const {t, th} = I18N;
 const SIZES = {'7x6': [6, 7], '9x7': [7, 9]}; // [lignes, colonnes]
-const LEVELS = {1: 'facile', 2: 'moyen', 3: 'difficile'};
-const COLOR = {1: 'rouge', 2: 'bleu'};
+const HUB = 'https://game.novabyte-lab.com/';
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 // empreinte du fichier : si le CDN servait un fichier modifié, le navigateur refuserait de l'exécuter
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
@@ -11,15 +11,17 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const KEY = 'q4.';
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pts = v => { const n = Math.trunc(+v) || 0; return n + (Math.abs(n) > 1 ? ' pts' : ' pt'); };
+const esc = I18N.esc;
+const pts = v => t('pts', {n: Math.trunc(+v) || 0});
 const cleanName = s => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 16);
 const disc = v => `<i class="tok p${v}" aria-hidden="true"></i>`;
 
 /* ---------- état ----------
    S : état de la partie (en ligne, l'hôte détient le vrai, les invités en reçoivent une copie)
    NET : connexion réseau (local, hôte ou invité)
-   S.queue : ordre de passage ; à chaque manche, les deux premiers joueurs connectés s'affrontent */
+   S.queue : ordre de passage ; à chaque manche, les deux premiers joueurs connectés s'affrontent
+   Journal, derniers coups et messages système sont rangés en codes (m) + valeurs (v) :
+   chacun les lit dans sa langue, et les joueurs y sont désignés par leur numéro. */
 let S;
 let NET = {role: 'local'};
 let tab = 'local';
@@ -27,17 +29,19 @@ let lastScreen = null;
 let cursor = null;   // colonne choisie au clavier
 let animKey = '';    // dernier coup déjà animé (le pion ne retombe pas à chaque affichage)
 let botT = 0, botKey = '';
+let lastStatus = null;
 const fresh = () => ({screen: 'setup', online: false, players: [], settings: {laps: 2, size: '7x6', level: 2}, round: 0, queue: [], prev: null, g: null, journal: []});
 
 const online = () => NET.role !== 'local';
 const isClient = () => NET.role === 'client';
 const me = () => NET.me;
+const pName = p => !p ? '?' : p.bot ? t('bot') : p.name;
+const pn = i => pName(S.players[i]);
 
 function save() {
   if (online()) return;
   try { localStorage.setItem(KEY + 'state', JSON.stringify(S)); } catch (e) {}
 }
-const humans = () => S.players.filter(p => !p.bot).length;
 function totalRounds(n = S.players.length) {
   const k = S.settings.laps;
   return n <= 2 ? [1, 3, 5, 7][k - 1] || 3 : k * (n - 1);
@@ -52,6 +56,19 @@ const myTurn = () => {
   if (!g || g.over || pausedBy() >= 0) return false;
   return online() ? curP() === me() : !S.players[curP()].bot;
 };
+
+// valeurs du journal : numéros de joueurs -> prénoms, listes -> texte
+function vars(v) {
+  const o = {...v};
+  for (const k of ['p', 'w', 'l', 'a', 'b']) if (k in o) o[k] = pn(o[k]);
+  if (Array.isArray(v.ps)) o.ps = v.ps.map(pn).join(', ');
+  if (Array.isArray(v.d)) o.d = v.d.map(([i, x]) => `${pn(i)} +${x}`).join(', ');
+  if (Array.isArray(v.rank)) o.rank = v.rank.map(([i, x], k) => `${k + 1}. ${pn(i)} (${pts(x)})`).join(', ');
+  if (typeof v.size === 'string') o.size = v.size.replace('x', ' × ');
+  return o;
+}
+const jText = e => t('j.' + e.m, vars(e.v || {}));
+const logText = l => t('log.' + l.m, vars(l.v || {}));
 
 /* ---------- dessin d'accueil : une petite grille avec une diagonale gagnante ---------- */
 function heroSVG() {
@@ -71,7 +88,7 @@ function render() {
   $('journalBtn').hidden = S.screen === 'setup' || !(S.journal || []).length;
   if (S.screen === 'setup') $('journal').hidden = true;
   if (!$('journal').hidden) renderJournal();
-  $('quit').textContent = online() ? 'Quitter la salle' : 'Quitter la partie';
+  $('quit').textContent = t(online() ? 'quitRoom' : 'quit');
   $('net').hidden = !online();
   // petit écran : quand ton tour arrive, la discussion se replie pour libérer la grille
   const turnNow = online() && S.screen === 'play' && myTurn();
@@ -81,8 +98,9 @@ function render() {
   document.body.classList.toggle('chat-open', online() && chatOpen);
   $('chatBtn').hidden = !online() || chatOpen;
   $('chat').hidden = !online() || !chatOpen;
-  $('net').textContent = online() ? 'En ligne · salle ' + NET.code : '';
-  $('info').textContent = S.screen === 'play' ? 'Manche ' + (S.round + 1) + ' / ' + totalRounds() : '';
+  $('net').textContent = online() ? t('net', {code: NET.code}) : '';
+  $('info').textContent = S.screen === 'play' ? t('info', {r: S.round + 1, n: totalRounds()}) : '';
+  $('hubLink').href = HUB + '?lang=' + I18N.lang;
   ({setup: renderSetup, play: renderPlay, end: renderEnd})[S.screen]();
   maybeBot();
 }
@@ -107,35 +125,35 @@ function renderSetup() {
   }
 
   $('plist').innerHTML = S.players.map((p, i) => {
-    const tags = [inRoom && i === 0 ? 'hôte' : '', inRoom && i === me() ? 'toi' : '', p.off ? 'hors ligne' : ''].filter(Boolean).join(' · ');
-    const rm = inRoom ? '' : `<button class="btn ghost" data-rm="${i}" aria-label="Retirer ${esc(p.name)}">Retirer</button>`;
-    return `<li class="${p.off ? 'off' : ''}"><span class="num">${i + 1}.</span><b>${esc(p.name)}</b>${tags ? `<em>${tags}</em>` : ''}${rm}</li>`;
-  }).join('') || '<li class="muted" style="border-style:dotted">Ajoute un joueur pour jouer contre l\'ordinateur, ou deux pour jouer entre amis.</li>';
+    const tags = [inRoom && i === 0 ? t('tag.host') : '', inRoom && i === me() ? t('tag.you') : '', p.off ? t('tag.off') : ''].filter(Boolean).join(' · ');
+    const rm = inRoom ? '' : `<button class="btn ghost" data-rm="${i}" aria-label="${esc(t('removeAria', {name: p.name}))}">${esc(t('remove'))}</button>`;
+    return `<li class="${p.off ? 'off' : ''}"><span class="num">${i + 1}.</span><b>${esc(p.name)}</b>${tags ? `<em>${esc(tags)}</em>` : ''}${rm}</li>`;
+  }).join('') || `<li class="muted" style="border-style:dotted">${esc(t('plist.empty'))}</li>`;
 
   const client = isClient(), solo = !inRoom && n === 1;
   $('size').value = S.settings.size;
   $('level').value = S.settings.level;
   $('levelField').hidden = !solo;
-  const m = Math.max(n + (solo ? 1 : 0), 2);
   // à deux : un nombre de manches ; à plus : des tours, où chacun entre au moins une fois en jeu
-  $('laps').innerHTML = [1, 2, 3, 4].map(k => `<option value="${k}">${m <= 2
-    ? `${[1, 3, 5, 7][k - 1]} manche${k > 1 ? 's' : ''}`
-    : `${k} tour${k > 1 ? 's' : ''} (${k * (m - 1)} manches)`}</option>`).join('');
+  const m = Math.max(n + (solo ? 1 : 0), 2);
+  $('laps').innerHTML = [1, 2, 3, 4].map(k => `<option value="${k}">${esc(m <= 2
+    ? t('laps.rounds', {n: [1, 3, 5, 7][k - 1]})
+    : t('laps.tours', {k, n: k * (m - 1)}))}</option>`).join('');
   $('laps').value = S.settings.laps;
   for (const id of ['size', 'laps', 'level']) $(id).disabled = client;
   $('start').hidden = client;
   $('start').disabled = inRoom ? n < 2 : n === 0;
-  $('start').textContent = inRoom && n < 2 ? 'En attente d\'un deuxième joueur…' : solo ? 'Jouer contre l\'ordinateur' : 'Commencer la partie';
+  $('start').textContent = t(inRoom && n < 2 ? 'start.wait2' : solo ? 'start.bot' : 'start');
   $('waitTxt').hidden = !client;
   $('leaveRoom').hidden = !inRoom;
 }
 
 function renderPlay() {
-  const g = S.g, A = S.players[g.a], B = S.players[g.b], pz = pausedBy();
-  const you = i => online() && i === me() ? ' <em>toi</em>' : '';
-  $('match').innerHTML = `<span class="who${!g.over && g.turn === 1 ? ' now' : ''}">${disc(1)}<b>${esc(A.name)}</b>${you(g.a)}</span>`
-    + '<span class="vs">contre</span>'
-    + `<span class="who${!g.over && g.turn === 2 ? ' now' : ''}">${disc(2)}<b>${esc(B.name)}</b>${you(g.b)}</span>`;
+  const g = S.g, pz = pausedBy();
+  const you = i => online() && i === me() ? ` <em>${esc(t('tag.you'))}</em>` : '';
+  $('match').innerHTML = `<span class="who${!g.over && g.turn === 1 ? ' now' : ''}">${disc(1)}<b>${esc(pn(g.a))}</b>${you(g.a)}</span>`
+    + `<span class="vs">${esc(t('vs'))}</span>`
+    + `<span class="who${!g.over && g.turn === 2 ? ' now' : ''}">${disc(2)}<b>${esc(pn(g.b))}</b>${you(g.b)}</span>`;
 
   // la grille : une colonne = un bouton
   const can = myTurn();
@@ -152,7 +170,7 @@ function renderPlay() {
   let html = '';
   for (let c = 0; c < g.C; c++) {
     const land = C4.landRow(g.board, c);
-    html += `<button class="col${cursor === c ? ' cur' : ''}" data-c="${c}"${can && land >= 0 ? '' : ' disabled'} aria-label="Colonne ${c + 1}${land < 0 ? ', pleine' : ''}">`;
+    html += `<button class="col${cursor === c ? ' cur' : ''}" data-c="${c}"${can && land >= 0 ? '' : ' disabled'} aria-label="${esc(t(land < 0 ? 'col.full' : 'col', {n: c + 1}))}">`;
     for (let r = 0; r < g.R; r++) {
       const v = g.board[r][c];
       const cls = 'cell' + (r === land && can ? ' land' : '') + (win.has(r + ',' + c) ? ' win' : '');
@@ -171,22 +189,20 @@ function renderPlay() {
 
   // à qui de jouer
   const P = S.players[curP()];
-  let t = '';
-  if (g.over) t = '';
-  else if (pz >= 0) t = 'Manche en pause';
-  else if (!online() && P.bot) t = `${disc(g.turn)} L'ordinateur réfléchit…`;
-  else if (online() && curP() === me()) t = `${disc(g.turn)} <span class="hl">À toi de jouer !</span>`;
-  else t = `${disc(g.turn)} Au tour de <span class="hl">${esc(P.name)}</span>`;
-  $('turn').innerHTML = t;
+  let tt = '';
+  if (g.over) tt = '';
+  else if (pz >= 0) tt = esc(t('turn.paused'));
+  else if (!online() && P.bot) tt = `${disc(g.turn)} ${esc(t('turn.bot'))}`;
+  else if (online() && curP() === me()) tt = `${disc(g.turn)} ${t('turn.me')}`;
+  else tt = `${disc(g.turn)} <span>${th('turn.other', {name: pName(P)})}</span>`;
+  $('turn').innerHTML = tt;
   $('spect').hidden = !(online() && !inMatch(me()) && !g.over);
-  $('spect').textContent = 'Tu regardes cette manche. Ton tour viendra !';
 
   $('pauseBox').hidden = pz < 0;
   if (pz >= 0) {
-    const other = S.players[pz === g.a ? g.b : g.a];
-    $('pauseTxt').textContent = `${S.players[pz].name} s'est déconnecté. La manche reprend dès son retour (même prénom).`;
+    $('pauseTxt').textContent = t('pause', {name: pn(pz)});
     $('forfeit').hidden = NET.role !== 'host';
-    $('forfeit').textContent = `Donner la victoire à ${other.name}`;
+    $('forfeit').textContent = t('forfeit', {name: pn(pz === g.a ? g.b : g.a)});
   }
 
   // fin de manche
@@ -194,34 +210,40 @@ function renderPlay() {
   if (g.over) {
     const last = S.round + 1 >= totalRounds();
     const W = g.winner ? (g.winner === 1 ? g.a : g.b) : -1, Lp = g.winner ? (g.winner === 1 ? g.b : g.a) : -1;
-    if (g.over === 'draw') { $('rTitle').textContent = 'Match nul'; $('rSub').textContent = 'La grille est pleine, personne n\'a aligné quatre pions.'; }
+    if (g.over === 'draw') { $('rTitle').textContent = t('res.draw'); $('rSub').textContent = t('res.drawSub'); }
     else {
       const wp = S.players[W];
       $('rTitle').innerHTML = (online() && W === me()) || (!online() && !wp.bot && S.players.some(p => p.bot))
-        ? 'Tu as gagné !' : `${disc(g.winner)} ${esc(wp.name)} gagne !`;
-      $('rSub').textContent = g.forfeit === 'abandon' ? `${S.players[Lp].name} a abandonné la manche.`
-        : g.forfeit === 'depart' ? `${S.players[Lp].name} n'est pas revenu.`
-        : `Quatre pions alignés ${C4.lineKind(g.line)}.`;
+        ? esc(t('res.youWin')) : th('res.wins', {_disc: disc(g.winner), name: pName(wp)});
+      $('rSub').textContent = g.forfeit === 'abandon' ? t('res.resigned', {name: pn(Lp)})
+        : g.forfeit === 'depart' ? t('res.left', {name: pn(Lp)})
+        : t('res.line', {kind: lineKind(g.line)});
     }
     $('rDeltas').innerHTML = Object.entries(g.delta).filter(([, v]) => v).sort((a, b) => b[1] - a[1])
-      .map(([i, v]) => `<li><span>${esc(S.players[i].name)}</span><b>+${pts(v)}</b></li>`).join('');
+      .map(([i, v]) => `<li><span>${esc(pn(+i))}</span><b>+${esc(pts(v))}</b></li>`).join('');
     $('rNext').disabled = isClient();
-    $('rNext').textContent = isClient() ? 'L\'hôte lance la suite…' : last ? 'Voir le classement' : 'Manche suivante';
+    $('rNext').textContent = t(isClient() ? 'next.wait' : last ? 'next.rank' : 'next.round');
   }
 
-  $('log').innerHTML = g.log.slice(-4).reverse().map(l => `<li>${esc(l)}</li>`).join('');
-  const waiting = S.queue.filter(i => !inMatch(i) && S.players[i] && !S.players[i].off).map(i => S.players[i].name);
+  $('log').innerHTML = g.log.slice(-4).reverse().map(l => `<li>${esc(logText(l))}</li>`).join('');
+  const waiting = S.queue.filter(i => !inMatch(i) && S.players[i] && !S.players[i].off).map(pn);
   $('queue').hidden = !waiting.length;
-  $('queue').textContent = 'Prochains joueurs : ' + waiting.join(', ');
+  $('queue').textContent = t('queue', {list: waiting.join(', ')});
   // abandonner : sur le même écran, le joueur dont c'est le tour ; en ligne, chacun des deux joueurs
   $('resign').hidden = !!g.over || pz >= 0 || (online() ? !inMatch(me()) : P.bot);
 
   $('scores').innerHTML = S.players.map((p, i) => {
     const col = colorOf(i);
     const cls = 'chip' + (!g.over && i === curP() ? ' now' : '') + (col ? '' : ' out') + (p.off ? ' out' : '');
-    const tags = [col ? COLOR[col] : '', online() && i === me() ? 'toi' : '', p.off ? 'hors ligne' : ''].filter(Boolean).join(' · ');
-    return `<div class="${cls}">${col ? disc(col) : ''}<b>${esc(p.name)}</b><span>${pts(p.score)}</span>${tags ? `<em>${tags}</em>` : ''}</div>`;
+    const tags = [col ? t('color.' + col) : '', online() && i === me() ? t('tag.you') : '', p.off ? t('tag.off') : ''].filter(Boolean).join(' · ');
+    return `<div class="${cls}">${col ? disc(col) : ''}<b>${esc(pName(p))}</b><span>${esc(pts(p.score))}</span>${tags ? `<em>${esc(tags)}</em>` : ''}</div>`;
   }).join('');
+}
+// sens de l'alignement : h, v ou d
+function lineKind(cells) {
+  if (!cells || cells.length < 2) return '';
+  const a = cells[0], z = cells[cells.length - 1];
+  return a[0] === z[0] ? 'h' : a[1] === z[1] ? 'v' : 'd';
 }
 
 function renderEnd() {
@@ -229,27 +251,27 @@ function renderEnd() {
   const max = Math.max(1, list[0].score);
   const top = list.filter(p => p.score === list[0].score);
   const vsBot = S.players.some(p => p.bot);
-  if (top.length > 1) $('endTitle').innerHTML = `Égalité entre ${top.map(p => `<span class="hl">${esc(p.name)}</span>`).join(' et ')} !`;
-  else if (vsBot) $('endTitle').innerHTML = top[0].bot ? 'L\'ordinateur remporte la partie.' : '<span class="hl">Bravo</span>, tu remportes la partie !';
-  else $('endTitle').innerHTML = `<span class="hl">${esc(top[0].name)}</span> remporte la partie !`;
+  if (top.length > 1) $('endTitle').innerHTML = th('end.tie', {_list: top.map(p => `<span class="hl">${esc(pName(p))}</span>`).join(esc(t('and')))});
+  else if (vsBot) $('endTitle').innerHTML = top[0].bot ? esc(t('end.botWins')) : t('end.youWin');
+  else $('endTitle').innerHTML = th('end.wins', {name: pName(top[0])});
   let pos = 0, prev = null;
   $('rank').innerHTML = list.map((p, i) => {
     if (p.score !== prev) { pos = i + 1; prev = p.score; }
-    return `<div class="rk"><span class="pos">${pos}.</span><div class="bar"><i style="width:${Math.max(6, p.score / max * 100)}%"></i><span>${esc(p.name)}</span></div><span class="pts">${pts(p.score)}</span></div>`;
+    return `<div class="rk"><span class="pos">${pos}.</span><div class="bar"><i style="width:${Math.max(6, p.score / max * 100)}%"></i><span>${esc(pName(p))}</span></div><span class="pts">${esc(pts(p.score))}</span></div>`;
   }).join('');
   $('again').hidden = $('newgame').hidden = isClient();
-  $('newgame').textContent = online() ? 'Retour au salon' : 'Changer les joueurs';
-  $('endWait').textContent = isClient() ? 'L\'hôte peut relancer une partie.' : '';
+  $('newgame').textContent = t(online() ? 'lobby' : 'newgame');
+  $('endWait').textContent = isClient() ? t('endWait') : '';
 }
 
 /* ---------- journal de la partie ----------
-   k : round (début de manche), move, win, draw, pts, sys */
-function jr(k, t) {
+   k : round (début de manche), move, win, draw, pts, sys ; m : texte à traduire (j.m) ; v : ses valeurs */
+function jr(k, m, v = {}) {
   if (!Array.isArray(S.journal)) S.journal = [];
-  S.journal.push({r: S.round + 1, k, t, at: Date.now()});
+  S.journal.push({r: S.round + 1, k, m, v, at: Date.now()});
   if (S.journal.length > 1500) S.journal.shift();
 }
-const ptsList = d => Object.entries(d).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([i, v]) => `${S.players[i].name} +${v}`).join(', ');
+const deltaList = d => Object.entries(d).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([i, v]) => [+i, v]);
 
 /* ---------- règles du jeu (exécutées par l'hôte, ou sur le même écran) ---------- */
 function startGame() {
@@ -260,8 +282,8 @@ function startGame() {
   S.round = 0; S.prev = null; S.g = null;
   S.queue = S.players.map((_, i) => i);
   S.journal = [];
-  const bot = S.players.find(p => p.bot);
-  jr('sys', `Début de la partie · ${S.players.map(p => p.name).join(', ')}${bot ? ` (niveau ${LEVELS[S.settings.level]})` : ''} · grille ${S.settings.size.replace('x', ' × ')} · ${totalRounds()} manche${totalRounds() > 1 ? 's' : ''}`);
+  const bot = S.players.some(p => p.bot);
+  jr('sys', 'start', {ps: S.players.map((_, i) => i), lvl: bot ? S.settings.level : 0, size: S.settings.size, n: totalRounds()});
   if (!online()) try { localStorage.setItem(KEY + 'names', JSON.stringify(S.players.filter(p => !p.bot).map(p => p.name))); } catch (e) {}
   beginRound();
 }
@@ -279,14 +301,14 @@ function pickPair() {
 
 function beginRound() {
   const pair = pickPair();
-  if (!pair) return endGame('plus assez de joueurs connectés');
+  if (!pair) return endGame(true);
   const [R, C] = SIZES[S.settings.size] || SIZES['7x6'];
   S.g = {R, C, board: C4.emptyBoard(R, C), a: pair[0], b: pair[1], turn: 1, moves: 0, over: null, winner: 0, line: [], last: null, forfeit: '', delta: {}, log: []};
   S.prev = {a: pair[0], b: pair[1]};
   S.screen = 'play';
   cursor = null;
-  jr('round', `Manche ${S.round + 1} · ${S.players[pair[0]].name} (rouge) contre ${S.players[pair[1]].name} (bleu)`);
-  jr('sys', `${S.players[pair[0]].name} commence`);
+  jr('round', 'round', {r: S.round + 1, a: pair[0], b: pair[1]});
+  jr('sys', 'first', {p: pair[0]});
 }
 
 function addPts(i, p) { S.players[i].score += p; S.g.delta[i] = (S.g.delta[i] || 0) + p; }
@@ -294,10 +316,10 @@ function addPts(i, p) { S.players[i].score += p; S.g.delta[i] = (S.g.delta[i] ||
 function playCol(c) {
   const g = S.g, r = C4.landRow(g.board, c);
   if (r < 0) return;
-  const who = g.turn, name = S.players[curP()].name;
+  const who = g.turn, p = curP();
   g.board[r][c] = who; g.moves++; g.last = [r, c];
-  g.log.push(`${name} : colonne ${c + 1}`);
-  jr('move', `${name} joue en colonne ${c + 1}`);
+  g.log.push({m: 'move', v: {p, c: c + 1}});
+  jr('move', 'move', {p, c: c + 1});
   const line = C4.lineAt(g.board, r, c);
   if (line) return finish(who, line, '');
   if (C4.full(g.board)) return finish(0, [], '');
@@ -312,30 +334,30 @@ function finish(color, line, forfeit) {
   if (color) {
     const w = color === 1 ? g.a : g.b, l = color === 1 ? g.b : g.a;
     addPts(w, 3);
-    const wn = S.players[w].name, ln = S.players[l].name;
-    jr('win', forfeit === 'abandon' ? `${ln} abandonne : ${wn} gagne la manche (+3)`
-      : forfeit === 'depart' ? `${ln} n'est pas revenu : ${wn} gagne la manche (+3)`
-      : `${wn} aligne ${line.length} pions ${C4.lineKind(line)} et gagne la manche (+3)`);
-    g.log.push(`${wn} gagne la manche`);
+    if (forfeit === 'abandon') jr('win', 'resign', {w, l});
+    else if (forfeit === 'depart') jr('win', 'left', {w, l});
+    else jr('win', 'win', {w, n: line.length, kind: lineKind(line)});
+    g.log.push({m: 'win', v: {p: w}});
     // le gagnant reste en tête de file, le perdant passe derrière
     S.queue = [w, ...S.queue.filter(i => i !== w && i !== l), l];
   } else {
     addPts(g.a, 1); addPts(g.b, 1);
-    jr('draw', 'Grille pleine : match nul (+1 chacun)');
-    g.log.push('Match nul');
+    jr('draw', 'draw');
+    g.log.push({m: 'draw', v: {}});
     S.queue = [...S.queue.filter(i => i !== g.a && i !== g.b), g.a, g.b];
   }
-  const pl = ptsList(g.delta);
-  if (pl) jr('pts', 'Points de la manche : ' + pl);
+  const d = deltaList(g.delta);
+  if (d.length) jr('pts', 'pts', {d});
 }
 
 function endGame(why) {
   S.screen = 'end';
-  jr('sys', 'Fin de la partie' + (why ? ` (${why})` : '') + ' · ' + [...S.players].sort((a, b) => b.score - a.score).map((p, i) => `${i + 1}. ${p.name} (${pts(p.score)})`).join(', '));
+  const rank = S.players.map((p, i) => [i, p.score]).sort((a, b) => b[1] - a[1]);
+  jr('sys', 'end', {why: why ? 1 : 0, rank});
 }
 
 function nextRound() {
-  if (S.round + 1 >= totalRounds()) return endGame('');
+  if (S.round + 1 >= totalRounds()) return endGame(false);
   S.round++;
   S.g = null;
   beginRound();
@@ -420,15 +442,20 @@ function loadPeer() {
   });
 }
 const genCode = () => Array.from({length: 5}, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
-function status(t, ok) { $('ostatus').textContent = t; $('ostatus').classList.toggle('ok', !!ok); }
-function notice(title, sub) { $('nTitle').textContent = title; $('nSub').textContent = sub || ''; $('notice').hidden = false; $('nOk').focus(); }
+// key : texte à traduire (gardé pour pouvoir changer de langue), '' pour effacer
+function status(key, v, ok) {
+  lastStatus = key ? [key, v, ok] : null;
+  $('ostatus').textContent = key ? t(key, v) : '';
+  $('ostatus').classList.toggle('ok', !!ok);
+}
+function notice(title, sub) { $('nTitle').textContent = t(title); $('nSub').textContent = sub ? t(sub) : ''; $('notice').hidden = false; $('nOk').focus(); }
 
 async function createRoom() {
   const name = cleanName($('oname').value);
-  if (!name) { status('Indique ton prénom.'); $('oname').focus(); return; }
+  if (!name) { status('st.name'); $('oname').focus(); return; }
   remember(name);
-  status('Création de la salle…', true);
-  try { await loadPeer(); } catch (e) { status('Impossible de charger le module en ligne. Vérifie ta connexion.'); return; }
+  status('st.creating', {}, true);
+  try { await loadPeer(); } catch (e) { status('st.lib'); return; }
   const code = genCode();
   const peer = new Peer(PREFIX + code);
   peer.on('open', () => {
@@ -447,11 +474,12 @@ async function createRoom() {
   peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
   peer.on('error', e => {
     if (e.type === 'unavailable-id') { peer.destroy(); createRoom(); return; }
-    if (NET.role !== 'host') { status('Erreur réseau (' + e.type + '). Réessaie dans un instant.'); peer.destroy(); }
+    if (NET.role !== 'host') { status('st.net', {type: e.type}); peer.destroy(); }
   });
 }
 
 function hostConn(conn) {
+  const refuse = code => { conn.send({t: 'err', code}); setTimeout(() => conn.close(), 500); };
   conn.on('data', m => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hello') {
@@ -459,11 +487,11 @@ function hostConn(conn) {
       if (!name) return conn.close();
       let i = S.players.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
       if (i >= 0) {
-        if (!S.players[i].off) { conn.send({t: 'err', msg: 'Ce prénom est déjà pris dans la salle.'}); setTimeout(() => conn.close(), 500); return; }
+        if (!S.players[i].off) return refuse('nameTaken');
         S.players[i].off = false; // retour d'un joueur déconnecté : il retrouve son score et sa place
         conn.back = true;
       } else {
-        if (S.players.length >= 10) { conn.send({t: 'err', msg: 'La salle est pleine (10 joueurs).'}); setTimeout(() => conn.close(), 500); return; }
+        if (S.players.length >= 10) return refuse('full');
         S.players.push({name, score: 0});
         i = S.players.length - 1;
         if (S.screen !== 'setup') S.queue.push(i); // il entrera en jeu à son tour
@@ -472,9 +500,9 @@ function hostConn(conn) {
       conn.pName = S.players[i].name;
       conn.send({t: 'welcome', me: i, code: NET.code});
       conn.send({t: 'history', list: CHAT.slice(-50)});
-      if (S.screen !== 'setup') jr('sys', `${S.players[i].name} ${conn.back ? 'revient dans la partie' : 'rejoint la partie'}`);
+      if (S.screen !== 'setup') jr('sys', conn.back ? 'back' : 'joined', {p: i});
       commit();
-      sysChat(`${S.players[i].name} ${conn.back ? 'est de retour' : 'a rejoint la salle'}`);
+      sysChat(conn.back ? 'back' : 'joined', S.players[i].name);
     } else if (m.t === 'act') {
       const i = NET.conns.get(conn);
       if (i != null) apply(m.a, i);
@@ -499,11 +527,10 @@ function hostConn(conn) {
       for (const [c, j] of NET.conns) if (j > i) { NET.conns.set(c, j - 1); if (c.open) c.send({t: 'welcome', me: j - 1, code: NET.code}); }
     } else {
       S.players[i].off = true;
-      const playing = S.screen === 'play' && S.g && !S.g.over && inMatch(i);
-      jr('sys', `${gone} s'est déconnecté${playing ? ', la manche est en pause' : ''}`);
+      jr('sys', 'off', {p: i, paused: S.screen === 'play' && S.g && !S.g.over && inMatch(i) ? 1 : 0});
     }
     commit();
-    if (gone) sysChat(`${gone} a quitté la salle`);
+    if (gone) sysChat('left', gone);
   };
   conn.on('close', drop);
   conn.on('error', drop);
@@ -514,10 +541,27 @@ function hostConn(conn) {
    un hôte au jeu modifié ne peut ni injecter de code ni faire planter la page des invités. */
 const num = (v, d = 0) => Number.isFinite(+v) ? Math.trunc(+v) : d;
 const str = (v, n) => String(v ?? '').slice(0, n);
+const code = (v, n = 12) => str(v, n).replace(/[^a-z]/g, '');
 function cleanMsg(m) {
   if (!m || typeof m !== 'object') return null;
+  if (m.from == null && m.m) {
+    const k = code(m.m);
+    return k ? {from: null, m: k, v: {name: cleanName(m.v && m.v.name)}, at: num(m.at)} : null;
+  }
   const text = str(m.text, 220);
   return text ? {from: m.from == null ? null : str(m.from, 16), text, at: num(m.at)} : null;
+}
+// valeurs d'une entrée de journal : nombres, petits textes, listes de nombres ou de paires
+function cleanVars(v) {
+  const o = {};
+  if (!v || typeof v !== 'object') return o;
+  for (const [k, x] of Object.entries(v).slice(0, 10)) {
+    if (!/^[a-z]{1,6}$/.test(k)) continue;
+    if (typeof x === 'number') o[k] = num(x);
+    else if (typeof x === 'string') o[k] = str(x, 12).replace(/[^a-z0-9]/gi, '');
+    else if (Array.isArray(x)) o[k] = x.slice(0, 10).map(y => Array.isArray(y) ? [num(y[0], -1), num(y[1])] : num(y, -1));
+  }
+  return o;
 }
 function cleanState(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.players)) return null;
@@ -545,37 +589,37 @@ function cleanState(s) {
       g = {R, C, board, a, b, turn: num(G.turn) === 2 ? 2 : 1, moves: Math.min(Math.max(0, num(G.moves)), R * C), over, winner,
         line: (Array.isArray(G.line) ? G.line : []).slice(0, 9).map(rc).filter(Boolean), last: rc(G.last),
         forfeit: ['abandon', 'depart'].includes(G.forfeit) ? G.forfeit : '', delta,
-        log: (Array.isArray(G.log) ? G.log : []).slice(-10).map(x => str(x, 200))};
+        log: (Array.isArray(G.log) ? G.log : []).slice(-10).map(l => l && typeof l === 'object' ? {m: code(l.m), v: cleanVars(l.v)} : null).filter(l => l && l.m)};
       if (over === 'win' && !g.forfeit && g.line.length < 2) g.forfeit = 'abandon';
     }
   }
   if (screen === 'play' && !g) return null;
   const queue = [...new Set((Array.isArray(s.queue) ? s.queue : []).slice(0, 10).map(pi).filter(i => i >= 0))];
   const journal = (Array.isArray(s.journal) ? s.journal : []).slice(-1500)
-    .map(e => e && typeof e === 'object' ? {r: num(e.r), k: str(e.k, 10).replace(/[^a-z]/g, ''), t: str(e.t, 300), at: num(e.at)} : null).filter(Boolean);
+    .map(e => e && typeof e === 'object' ? {r: num(e.r), k: code(e.k, 10), m: code(e.m), v: cleanVars(e.v), at: num(e.at)} : null).filter(e => e && e.m);
   return {screen, online: true, players, settings, round: Math.min(Math.max(0, num(s.round)), 1000), queue, prev: null, g, journal};
 }
 
 async function joinRoom(codeArg) {
   const name = cleanName($('oname').value);
-  const code = String(codeArg || $('ocode').value).trim().toUpperCase();
-  if (!name) { status('Indique ton prénom.'); $('oname').focus(); return; }
-  if (!/^[A-Z0-9]{5}$/.test(code)) { status('Le code de la salle fait 5 caractères.'); $('ocode').focus(); return; }
+  const rc = String(codeArg || $('ocode').value).trim().toUpperCase();
+  if (!name) { status('st.name'); $('oname').focus(); return; }
+  if (!/^[A-Z0-9]{5}$/.test(rc)) { status('st.code5'); $('ocode').focus(); return; }
   remember(name);
-  status('Connexion à la salle ' + code + '…', true);
-  try { await loadPeer(); } catch (e) { status('Impossible de charger le module en ligne. Vérifie ta connexion.'); return; }
+  status('st.connecting', {code: rc}, true);
+  try { await loadPeer(); } catch (e) { status('st.lib'); return; }
   const peer = new Peer();
   let welcomed = false;
-  const timer = setTimeout(() => { if (!welcomed) { status('Pas de réponse de la salle ' + code + '. Vérifie le code, ou que l\'hôte a toujours la page ouverte.'); peer.destroy(); } }, 15000);
+  const timer = setTimeout(() => { if (!welcomed) { status('st.noAnswer', {code: rc}); peer.destroy(); } }, 15000);
   peer.on('open', () => {
-    const conn = peer.connect(PREFIX + code, {reliable: true});
+    const conn = peer.connect(PREFIX + rc, {reliable: true});
     conn.on('open', () => conn.send({t: 'hello', name}));
     conn.on('data', m => {
       if (!m || typeof m !== 'object') return;
       if (m.t === 'welcome') {
         const me = Math.trunc(+m.me);
         if (!(me >= 0 && me < 10)) return;
-        if (!welcomed) { welcomed = true; clearTimeout(timer); stopBot(); NET = {role: 'client', peer, conn, code, me}; status(''); }
+        if (!welcomed) { welcomed = true; clearTimeout(timer); stopBot(); NET = {role: 'client', peer, conn, code: rc, me}; status(''); }
         NET.me = me;
       } else if (m.t === 'state' && welcomed) {
         const s = cleanState(m.s);
@@ -588,34 +632,35 @@ async function joinRoom(codeArg) {
         if (c) pushChat(c);
       } else if (m.t === 'err') {
         clearTimeout(timer);
-        status(String(m.msg || 'Connexion refusée.').slice(0, 120));
+        status(['nameTaken', 'full'].includes(m.code) ? 'err.' + m.code : 'st.refused');
         welcomed = false;
         peer.destroy();
       }
     });
     conn.on('close', () => {
-      if (NET.role === 'client' && NET.conn === conn) { leave(); notice('Partie interrompue', 'La connexion avec l\'hôte est perdue (il a peut-être fermé la page).'); }
+      if (NET.role === 'client' && NET.conn === conn) { leave(); notice('lost.t', 'lost.s'); }
     });
   });
   peer.on('error', e => {
     clearTimeout(timer);
     if (NET.role === 'client') return;
-    status(e.type === 'peer-unavailable' ? 'Salle ' + code + ' introuvable. Vérifie le code.' : 'Erreur réseau (' + e.type + '). Réessaie dans un instant.');
+    if (e.type === 'peer-unavailable') status('st.notFound', {code: rc});
+    else status('st.net', {type: e.type});
     peer.destroy();
   });
 }
 
 /* ---------- affichage du journal ---------- */
-const hhmm = t => new Date(t || 0).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+const hhmm = at => new Date(at || 0).toLocaleTimeString(I18N.lang === 'fr' ? 'fr-FR' : 'en-GB', {hour: '2-digit', minute: '2-digit'});
 function renderJournal() {
   const list = S.journal || [];
-  $('jList').innerHTML = list.map(e => `<li class="j-${esc(e.k)}"><time>${hhmm(e.at)}</time><span>${esc(e.t)}</span></li>`).join('')
-    || '<li class="j-sys"><span>Rien pour l\'instant.</span></li>';
-  $('jCount').textContent = list.length ? `${list.length} événement${list.length > 1 ? 's' : ''}` : '';
+  $('jList').innerHTML = list.map(e => `<li class="j-${esc(e.k)}"><time>${hhmm(e.at)}</time><span>${esc(jText(e))}</span></li>`).join('')
+    || `<li class="j-sys"><span>${esc(t('jEmpty'))}</span></li>`;
+  $('jCount').textContent = list.length ? t('jCount', {n: list.length}) : '';
   $('jList').scrollTop = $('jList').scrollHeight;
 }
 function journalText() {
-  return 'Journal de la partie · 4 en ligne\n' + (S.journal || []).map(e => `[${hhmm(e.at)}] ${e.k === 'round' ? '\n== ' + e.t + ' ==' : e.t}`).join('\n');
+  return t('jHead') + '\n' + (S.journal || []).map(e => `[${hhmm(e.at)}] ${e.k === 'round' ? '\n== ' + jText(e) + ' ==' : jText(e)}`).join('\n');
 }
 function openJournal() { $('journal').hidden = false; renderJournal(); $('jClose').focus(); }
 
@@ -628,11 +673,13 @@ function broadcastChat(m) {
   pushChat(m);
 }
 function hostChat(i, text) {
-  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!t || !S.players[i]) return;
-  broadcastChat({from: S.players[i].name, text: t, at: Date.now()});
+  const tx = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!tx || !S.players[i]) return;
+  broadcastChat({from: S.players[i].name, text: tx, at: Date.now()});
 }
-function sysChat(text) { if (NET.role === 'host') broadcastChat({from: null, text, at: Date.now()}); }
+// message système : un code (joined, back, left) traduit chez chacun
+function sysChat(m, name) { if (NET.role === 'host') broadcastChat({from: null, m, v: {name}, at: Date.now()}); }
+const msgText = m => m.from == null && m.m ? t('chat.' + m.m, m.v || {}) : m.text;
 
 function pushChat(m) {
   CHAT.push(m);
@@ -649,11 +696,11 @@ function pushChat(m) {
 function renderChat() {
   const mine = myName();
   $('chatList').innerHTML = CHAT.map(m => {
-    const t = hhmm(m.at);
-    if (!m.from) return `<li class="sys">${esc(m.text)} · ${t}</li>`;
+    const tm = hhmm(m.at);
+    if (!m.from) return `<li class="sys">${esc(msgText(m))} · ${tm}</li>`;
     const cls = [m.from === mine ? 'mine' : '', onlyEmoji(m.text) ? 'emo' : ''].filter(Boolean).join(' ');
-    return `<li class="${cls}"><b>${esc(m.from)} <span>${t}</span></b>${esc(m.text)}</li>`;
-  }).join('') || '<li class="sys">Aucun message pour l\'instant. Dis bonjour !</li>';
+    return `<li class="${cls}"><b>${esc(m.from)} <span>${tm}</span></b>${esc(m.text)}</li>`;
+  }).join('') || `<li class="sys">${esc(t('chat.empty'))}</li>`;
   $('chatList').scrollTop = $('chatList').scrollHeight;
   $('chatBadge').textContent = unread > 9 ? '9+' : unread;
   $('chatBadge').hidden = !unread;
@@ -672,11 +719,11 @@ const EMOJIS = ['😀','😄','😂','🤣','😅','😊','🙂','😉','😍','
 // smileys texte convertis à l'envoi (seulement s'ils sont isolés : « :) », pas « http://x:) »)
 const SMILEYS = [[":'(", '😢'], [':-)', '🙂'], [':)', '🙂'], [':-D', '😄'], [':D', '😄'], ['xD', '😆'], ['XD', '😆'], [';-)', '😉'], [';)', '😉'],
   [':-P', '😛'], [':P', '😛'], [':p', '😛'], [':-(', '🙁'], [':(', '🙁'], [':o', '😮'], [':O', '😮'], [':*', '😘'], ['<3', '❤️'], ['</3', '💔'], ['^^', '😊'], ['B-)', '😎'], [":'D", '😂']];
-function smileys(t) {
-  for (const [a, e] of SMILEYS) t = t.split(' ').map(w => w === a ? e : w).join(' ');
-  return t;
+function smileys(tx) {
+  for (const [a, e] of SMILEYS) tx = tx.split(' ').map(w => w === a ? e : w).join(' ');
+  return tx;
 }
-const onlyEmoji = t => !/[\p{L}\p{N}]/u.test(t) && /\p{Extended_Pictographic}/u.test(t) && [...t.replace(/\s/g, '')].length <= 16;
+const onlyEmoji = tx => !/[\p{L}\p{N}]/u.test(tx) && /\p{Extended_Pictographic}/u.test(tx) && [...tx.replace(/\s/g, '')].length <= 16;
 function emoPick(open) {
   const pop = $('emoPop');
   if (open && !pop.childElementCount) pop.innerHTML = EMOJIS.map(e => `<button type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join('');
@@ -692,12 +739,12 @@ function insertEmoji(e) {
   if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) i.focus();
 }
 function sendChat() {
-  const t = smileys($('chatInput').value.trim());
-  if (!t || !online()) return;
+  const tx = smileys($('chatInput').value.trim());
+  if (!tx || !online()) return;
   $('chatInput').value = '';
   emoPick(false);
-  if (isClient()) { try { NET.conn.send({t: 'chat', text: t}); } catch (e) {} }
-  else hostChat(me(), t);
+  if (isClient()) { try { NET.conn.send({t: 'chat', text: tx}); } catch (e) {} }
+  else hostChat(me(), tx);
 }
 
 function leave() {
@@ -744,16 +791,25 @@ function addPlayer() {
   const name = cleanName($('pname').value);
   $('perr').textContent = '';
   if (!name) return;
-  if (S.players.length >= 10) { $('perr').textContent = '10 joueurs maximum.'; return; }
-  if (S.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { $('perr').textContent = 'Ce prénom est déjà pris.'; return; }
-  if (name.toLowerCase() === 'ordinateur') { $('perr').textContent = 'Ce prénom est réservé à l\'ordinateur.'; return; }
+  if (S.players.length >= 10) { $('perr').textContent = t('e.max'); return; }
+  if (S.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { $('perr').textContent = t('e.taken'); return; }
+  if (['ordinateur', 'computer'].includes(name.toLowerCase())) { $('perr').textContent = t('e.reserved'); return; }
   S.players.push({name, score: 0});
   $('pname').value = '';
   $('pname').focus();
   commit();
 }
 
+function switchLang() {
+  I18N.set(I18N.other);
+  if (lastStatus) status(...lastStatus);
+  $('perr').textContent = '';
+  render();
+  renderChat();
+}
+
 $('heroArt').innerHTML = heroSVG();
+$('langBtn').addEventListener('click', switchLang);
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.col');
   if (b && !b.disabled) { cursor = null; act({k: 'drop', c: +b.dataset.c}); }
@@ -769,9 +825,9 @@ $('ojoin').addEventListener('click', () => joinRoom());
 $('ocode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
 $('oname').addEventListener('keydown', e => { if (e.key === 'Enter') ($('ocode').value ? joinRoom() : createRoom()); });
 $('rcopy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('rlink').value); $('rcopy').textContent = 'Lien copié !'; }
-  catch (e) { $('rlink').select(); $('rcopy').textContent = 'Copie avec Ctrl+C'; }
-  setTimeout(() => { $('rcopy').textContent = 'Copier le lien'; }, 2500);
+  try { await navigator.clipboard.writeText($('rlink').value); $('rcopy').textContent = t('linkCopied'); }
+  catch (e) { $('rlink').select(); $('rcopy').textContent = t('copyCtrlC'); }
+  setTimeout(() => { $('rcopy').textContent = t('copyLink'); }, 2500);
 });
 $('leaveRoom').addEventListener('click', leave);
 
@@ -791,20 +847,19 @@ $('start').addEventListener('click', () => {
 
 $('rNext').addEventListener('click', () => act({k: 'next'}));
 $('resign').addEventListener('click', () => {
-  $('cfTitle').textContent = 'Abandonner la manche ?';
-  const g = S.g, other = S.players[online() ? (me() === g.a ? g.b : g.a) : (curP() === g.a ? g.b : g.a)];
-  $('cfSub').textContent = `${other.name} gagne la manche et marque 3 points.`;
-  $('cfYes').textContent = 'Abandonner';
+  const g = S.g, other = online() ? (me() === g.a ? g.b : g.a) : (curP() === g.a ? g.b : g.a);
+  $('cfTitle').textContent = t('cf.resignT');
+  $('cfSub').textContent = t('cf.resignS', {name: pn(other)});
+  $('cfYes').textContent = t('cf.resign');
   $('confirm').dataset.what = 'resign';
   $('confirm').hidden = false; $('cfNo').focus();
 });
 $('forfeit').addEventListener('click', () => act({k: 'forfeit'}));
 
 $('quit').addEventListener('click', () => {
-  $('cfTitle').textContent = online() ? 'Quitter la salle ?' : 'Quitter la partie ?';
-  $('cfSub').textContent = NET.role === 'host' ? 'Tu es l\'hôte : la partie s\'arrêtera pour tout le monde.'
-    : isClient() ? 'Tu pourras revenir avec le même prénom et retrouver ton score.' : 'Les scores en cours seront perdus.';
-  $('cfYes').textContent = 'Quitter';
+  $('cfTitle').textContent = t(online() ? 'cf.quitRoom' : 'cf.quitGame');
+  $('cfSub').textContent = t(NET.role === 'host' ? 'cf.host' : isClient() ? 'cf.client' : 'cf.local');
+  $('cfYes').textContent = t('cf.quit');
   $('confirm').dataset.what = 'quit';
   $('confirm').hidden = false; $('cfNo').focus();
 });
@@ -835,8 +890,8 @@ $('jCopy').addEventListener('click', async () => {
     try { done = document.execCommand('copy'); } catch (e2) {}
     ta.remove();
   }
-  $('jCopy').textContent = done ? 'Journal copié !' : 'Copie impossible';
-  setTimeout(() => { $('jCopy').textContent = 'Copier le journal'; }, 2500);
+  $('jCopy').textContent = t(done ? 'jCopied' : 'jFail');
+  setTimeout(() => { $('jCopy').textContent = t('jCopy'); }, 2500);
 });
 $('chatBtn').addEventListener('click', () => toggleChat(true));
 $('chatPeek').addEventListener('click', () => toggleChat(true));
@@ -867,25 +922,29 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- démarrage ---------- */
+I18N.apply();
 if (innerWidth >= 820) $('rulesBox').open = true;
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(KEY + 'state')); } catch (e) {}
+// une sauvegarde d'avant les traductions (journal en texte) n'est pas reprise
 const okSave = saved && saved.screen && Array.isArray(saved.players) && !saved.online && saved.settings
-  && (saved.screen !== 'play' || (saved.g && Array.isArray(saved.g.board)));
+  && (saved.screen !== 'play' || (saved.g && Array.isArray(saved.g.board)))
+  && (!Array.isArray(saved.journal) || saved.journal.every(e => e && e.m));
 S = okSave ? saved : freshWithNames();
 if (!Array.isArray(S.journal)) S.journal = [];
 if (!Array.isArray(S.queue)) S.queue = [];
 try { $('oname').value = localStorage.getItem(KEY + 'me') || ''; } catch (e) {}
 
-// lien d'invitation : ?salle=CODE
-const invite = new URLSearchParams(location.search).get('salle');
+// lien d'invitation : ?salle=CODE ; ?lang= est lu par i18n.js
+const params = new URLSearchParams(location.search);
+const invite = params.get('salle') || params.get('room');
+if (invite || params.has('lang')) history.replaceState(null, '', location.pathname);
 if (invite) {
   tab = 'online';
   S = freshWithNames();
   $('ocode').value = invite.toUpperCase().slice(0, 5);
-  history.replaceState(null, '', location.pathname);
-  status($('oname').value ? 'Tu es invité dans la salle ' + $('ocode').value + '. Clique sur Rejoindre.' : 'Tu es invité dans la salle ' + $('ocode').value + '. Indique ton prénom puis clique sur Rejoindre.', true);
+  status($('oname').value ? 'st.invited' : 'st.invitedName', {code: $('ocode').value}, true);
 }
 render();
 if (invite && !$('oname').value) $('oname').focus();
