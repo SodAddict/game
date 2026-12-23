@@ -1,6 +1,6 @@
 /* Les jeux du hub, dans l'ordre d'affichage.
    Ajouter un jeu : une nouvelle entrée ci-dessous (voir README.md).
-   - url     : dossier du jeu dans ce dépôt, ex. 'pendu/' (le hub y ajoute ?lang=fr ou ?lang=en)
+   - url     : dossier du jeu dans ce dépôt, ex. 'games/pendu/' (le hub y ajoute ?lang=fr ou ?lang=en)
    - name    : nom affiché, en français et en anglais
    - desc    : une ou deux phrases, en français et en anglais
    - players : [min, max]
@@ -11,7 +11,7 @@
 window.GAMES = [
   {
     id: 'pendu',
-    url: 'pendu/',
+    url: 'games/pendu/',
     name: {fr: 'Le Pendu', en: 'Hangman'},
     desc: {
       fr: 'Devine le mot lettre par lettre avant d\'être pendu. Mot secret choisi par un meneur, ou tiré au hasard parmi 11 thèmes.',
@@ -29,7 +29,7 @@ window.GAMES = [
   },
   {
     id: '4enligne',
-    url: '4enligne/',
+    url: 'games/4enligne/',
     name: {fr: '4 en ligne', en: '4 in a Row'},
     desc: {
       fr: 'Lâche tes pions dans la grille et aligne-en quatre avant l\'autre. Contre l\'ordinateur, entre amis, ou à plusieurs : le gagnant reste !',

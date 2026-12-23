@@ -2,7 +2,7 @@
 
 Jeu d'alignement dans le navigateur : on lâche des pions dans une grille, le premier qui en aligne quatre gagne. À deux ou plus **sur le même écran**, **contre l'ordinateur** ou **en ligne**, chacun sur son appareil (ordinateur, tablette, téléphone).
 
-En ligne : https://game.novabyte-lab.com/4enligne/ (l'un des mini-jeux du hub, voir le [README du hub](../README.md))
+En ligne : https://game.novabyte-lab.com/games/4enligne/ (l'un des mini-jeux du hub, voir le [README du hub](../../README.md))
 
 **En français et en anglais** (« 4 in a Row ») : bouton FR/EN, ou `?lang=en` dans l'adresse. En ligne, chacun garde sa langue, journal et messages compris.
 
@@ -39,6 +39,6 @@ Au clavier : chiffres 1 à 9 pour jouer dans une colonne, flèches gauche et dro
 - `js/strings.js` : les textes du jeu, en français et en anglais
 - `js/engine.js` : la grille, la détection des alignements et l'ordinateur (minimax avec élagage alpha-bêta)
 - `js/game.js` : les règles de la partie, l'affichage et le mode en ligne
-- les traductions viennent de `../js/i18n.js`, partagé avec le hub et les autres jeux
+- partagés avec le hub et les autres jeux : `../../js/i18n.js` (traductions), `../../css/base.css` (style commun), `../../fonts/` (polices), `../../js/vendor/peerjs.min.js` (mode en ligne)
 
 Pour jouer en local sans Internet : ouvrir `index.html` (le mode en ligne demande une connexion).

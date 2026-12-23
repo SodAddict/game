@@ -4,8 +4,8 @@ const {t, th} = I18N;
 const LISTS = {fr: window.THEMES, en: window.THEMES_EN || window.THEMES};
 const LAYOUTS = {fr: ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'], en: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']};
 const PARTS = 10;
-const HUB = '../'; // le hub, un dossier au-dessus
-const PEER_LIB = '../js/vendor/peerjs.min.js'; // PeerJS 1.5.4, hébergé sur le site
+const HUB = '../../'; // le hub, deux dossiers au-dessus (games/<jeu>/)
+const PEER_LIB = '../../js/vendor/peerjs.min.js'; // PeerJS 1.5.4, hébergé sur le site
 // empreinte du fichier : s'il était modifié, le navigateur refuserait de l'exécuter
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const PREFIX = 'nblab-pendu-';
