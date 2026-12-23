@@ -16,12 +16,13 @@ button{cursor:pointer;touch-action:manipulation}
 .wrap{max-width:1240px;margin:0 auto;padding:16px clamp(16px,4vw,32px) 48px clamp(28px,7vw,88px)}
 header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:8px 16px}
 header h1{font-size:clamp(36px,6vw,52px)}
-header h1 span{color:var(--red)}
+header h1 i{color:var(--red);font-style:normal}
 #info{color:var(--muted);font-weight:600}
 #net{font-size:14px;font-weight:800;padding:2px 12px;border-radius:999px;background:var(--ink);color:var(--paper)}
-#journalBtn{margin-inline-start:auto}
-#journalBtn:not([hidden])+#quit{margin-inline-start:0}
-#quit{margin-inline-start:auto}
+.hub-link{display:inline-flex;align-items:center;min-height:32px;color:var(--muted);font-weight:700;font-size:14px;text-decoration:none}
+.hub-link:hover{color:var(--ink);text-decoration:underline}
+#langBtn{margin-inline-start:auto;min-width:52px;padding-inline:10px}
+#wordsLang{font-size:14px;font-weight:700}
 .btn{min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800}
 .btn:hover{background:var(--line)}
 .btn.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -220,7 +221,7 @@ body.online .wrap{padding-bottom:96px}
   body::before{left:10px}
   .wrap{padding:10px 12px 32px 22px}
   header{gap:8px;padding-block:4px 10px}
-  #quit{min-height:40px;padding:6px 12px;font-size:14px}
+  #quit,#journalBtn,#langBtn{min-height:40px;padding:6px 12px;font-size:14px}
   .card{border-radius:14px;box-shadow:3px 3px 0 var(--edge)}
   #s-setup{gap:16px}
   .hero .art{max-width:170px}
