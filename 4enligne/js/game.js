@@ -2,7 +2,7 @@
 const C4 = window.C4;
 const {t, th} = I18N;
 const SIZES = {'7x6': [6, 7], '9x7': [7, 9]}; // [lignes, colonnes]
-const HUB = 'https://game.novabyte-lab.com/';
+const HUB = '../'; // le hub, un dossier au-dessus
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 // empreinte du fichier : si le CDN servait un fichier modifié, le navigateur refuserait de l'exécuter
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';

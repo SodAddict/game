@@ -1,4 +1,4 @@
-/* Traductions, commun à tous les jeux du hub (même fichier partout).
+/* Traductions, partagées par le hub et tous les jeux (chaque jeu charge ../js/i18n.js).
    Langue : ?lang=fr|en dans l'adresse, sinon le dernier choix, sinon celle du navigateur.
    Dans la page : data-t (texte), data-th (HTML de confiance), data-tp (placeholder), data-ta (aria-label). */
 (function (root) {

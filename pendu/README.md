@@ -2,7 +2,7 @@
 
 Jeu du pendu dans le navigateur, à plusieurs : **sur le même écran** ou **en ligne**, chacun sur son appareil (ordinateur, tablette, téléphone).
 
-En ligne : https://pendu.novabyte-lab.com · fait partie des mini-jeux de https://game.novabyte-lab.com
+En ligne : https://game.novabyte-lab.com/pendu/ (l'un des mini-jeux du hub, voir le [README du hub](../README.md))
 
 **En français et en anglais** (« Hangman ») : bouton FR/EN, ou `?lang=en` dans l'adresse. Le clavier passe en AZERTY ou QWERTY, et les mots au hasard sont tirés dans la langue de la partie. En ligne, chacun garde sa langue pour l'affichage (journal et messages compris) ; les mots, eux, sont dans la langue de l'hôte, et les invités en sont prévenus.
 
@@ -41,10 +41,9 @@ Réglages : 6, 8 ou 10 erreurs permises, durée de la partie (1 à 3 tours de me
 
 - `index.html` : la page
 - `css/style.css` : le style (responsive, thème clair et sombre)
-- `js/i18n.js` : les traductions (commun à tous les jeux du hub)
 - `js/strings.js` : les textes du jeu, en français et en anglais
 - `js/words.js`, `js/words-en.js` : les thèmes et les mots, en français et en anglais
 - `js/game.js` : les règles, l'affichage et le mode en ligne
-- `CNAME` : le domaine utilisé par GitHub Pages
+- les traductions viennent de `../js/i18n.js`, partagé avec le hub et les autres jeux
 
 Pour jouer en local sans Internet : ouvrir `index.html` (le mode en ligne demande une connexion).
