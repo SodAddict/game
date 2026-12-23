@@ -3,8 +3,8 @@ const C4 = window.C4;
 const {t, th} = I18N;
 const SIZES = {'7x6': [6, 7], '9x7': [7, 9]}; // [lignes, colonnes]
 const HUB = '../'; // le hub, un dossier au-dessus
-const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-// empreinte du fichier : si le CDN servait un fichier modifié, le navigateur refuserait de l'exécuter
+const PEER_LIB = '../js/vendor/peerjs.min.js'; // PeerJS 1.5.4, hébergé sur le site
+// empreinte du fichier : s'il était modifié, le navigateur refuserait de l'exécuter
 const PEER_SRI = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
 const PREFIX = 'nblab-4enligne-';
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -90,9 +90,10 @@ function render() {
   if (!$('journal').hidden) renderJournal();
   $('quit').textContent = t(online() ? 'quitRoom' : 'quit');
   $('net').hidden = !online();
-  // petit écran : quand ton tour arrive, la discussion se replie pour libérer la grille
+  // petit écran : quand ton tour arrive, la discussion se replie pour libérer la grille,
+  // sauf si tu es en train d'écrire (sinon la suite de ta frappe partirait dans le jeu)
   const turnNow = online() && S.screen === 'play' && myTurn();
-  if (turnNow && !wasMyTurn && chatOpen && innerWidth < 1000) chatOpen = false;
+  if (turnNow && !wasMyTurn && chatOpen && innerWidth < 1000 && !typing()) chatOpen = false;
   wasMyTurn = turnNow;
   document.body.classList.toggle('online', online());
   document.body.classList.toggle('chat-open', online() && chatOpen);
@@ -667,6 +668,14 @@ function openJournal() { $('journal').hidden = false; renderJournal(); $('jClose
 /* ---------- discussion (en ligne seulement ; l'hôte relaie tous les messages) ---------- */
 let CHAT = [], unread = 0, chatOpen = false, peekT = 0, wasMyTurn = false;
 const myName = () => (S.players[me()] || {}).name;
+// un message est en cours d'écriture
+const typing = () => document.activeElement === $('chatInput') || !!$('chatInput').value.trim();
+// une touche qui va dans un champ de texte (ou la discussion, ou une saisie en cours au clavier du téléphone) ne joue pas
+function typingIn(e) {
+  if (e.isComposing || e.keyCode === 229) return true;
+  return [e.target, document.activeElement].some(x => x && x.closest
+    && (x.closest('#chat') || /^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || x.isContentEditable));
+}
 
 function broadcastChat(m) {
   for (const [c] of NET.conns) if (c.open) c.send({t: 'chat', m});
@@ -810,14 +819,23 @@ function switchLang() {
 
 $('heroArt').innerHTML = heroSVG();
 $('langBtn').addEventListener('click', switchLang);
+// Un vrai toucher ou clic sur une colonne commence sur cette colonne. Sur téléphone, un « clic fantôme »
+// peut tomber sur la grille quand le clavier se ferme (après « Envoyer » dans la discussion) : il est ignoré.
+// Les clics au clavier (Entrée, Espace : detail 0) restent acceptés.
+let downCol = null, downAt = 0;
+$('grid').addEventListener('pointerdown', e => { const b = e.target.closest('.col'); downCol = b ? b.dataset.c : null; downAt = Date.now(); });
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('.col');
-  if (b && !b.disabled) { cursor = null; act({k: 'drop', c: +b.dataset.c}); }
+  if (!b || b.disabled) return;
+  if (e.detail > 0 && (downCol !== b.dataset.c || Date.now() - downAt > 3000)) return;
+  downCol = null;
+  cursor = null; act({k: 'drop', c: +b.dataset.c});
 });
 
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   tab = b.dataset.m; status(''); render();
+  if (tab === 'online') loadPeer().catch(() => {}); // le module en ligne se charge pendant qu'on écrit son prénom
   if (tab === 'online' && !$('oname').value) $('oname').focus();
 });
 $('ocreate').addEventListener('click', createRoom);
@@ -905,7 +923,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape' && !$('emoPop').hidden) { emoPick(false); $('chatInput').focus(); return; }
   if (e.key === 'Escape') { $('confirm').hidden = true; $('notice').hidden = true; $('journal').hidden = true; if (chatOpen) toggleChat(false); return; }
-  if (S.screen !== 'play' || !$('confirm').hidden || !$('journal').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (S.screen !== 'play' || !$('confirm').hidden || !$('journal').hidden || typingIn(e)) return;
   const g = S.g;
   if (g.over) { if (e.key === 'Enter' && !isClient()) { act({k: 'next'}); e.preventDefault(); } return; }
   if (!myTurn()) return;
@@ -945,6 +963,7 @@ if (invite) {
   S = freshWithNames();
   $('ocode').value = invite.toUpperCase().slice(0, 5);
   status($('oname').value ? 'st.invited' : 'st.invitedName', {code: $('ocode').value}, true);
+  loadPeer().catch(() => {});
 }
 render();
 if (invite && !$('oname').value) $('oname').focus();

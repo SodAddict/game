@@ -14,19 +14,24 @@ Les anciennes adresses (pendu.novabyte-lab.com, puissance4.novabyte-lab.com) red
 ## Organisation
 
 ```
-index.html, css/, js/hub.js    le hub
-js/games.js                    la liste des jeux affichés
-js/i18n.js                     les traductions, partagées par le hub et tous les jeux
-pendu/, 4enligne/              un dossier par jeu (sa page, son style, ses textes)
-CNAME                          le domaine utilisé par GitHub Pages
+index.html, css/style.css, js/hub.js   le hub
+js/games.js                            la liste des jeux affichés
+js/i18n.js                             les traductions, partagées par le hub et tous les jeux
+css/base.css                           le style commun aux jeux (couleurs, boutons, salon, journal, discussion…)
+fonts/                                 les polices Nunito et Patrick Hand (licence SIL OFL)
+js/vendor/peerjs.min.js                PeerJS 1.5.4 pour le mode en ligne (licence MIT)
+pendu/, 4enligne/                      un dossier par jeu (sa page, son style propre, ses textes)
+CNAME                                  le domaine utilisé par GitHub Pages
 ```
+
+Tout est servi par le site lui-même : aucune police ni bibliothèque n'est chargée ailleurs (seule la mise en relation des parties en ligne passe par le serveur public de PeerJS). Les fichiers communs restent en cache d'un jeu à l'autre, et le hub prépare un jeu dès que le pointeur s'approche de sa carte (comme chaque jeu pour le lien retour), si bien que le clic l'ouvre presque instantanément dans les navigateurs compatibles.
 
 Tout est sur la même adresse : la langue choisie et les prénoms retenus valent pour tout le site (chaque jeu range ses sauvegardes sous son propre préfixe : `pendu.`, `q4.`).
 
 ## Ajouter un jeu
 
 1. **Un dossier** à la racine, par exemple `morpion/`, avec son `index.html`, son `css/` et son `js/`. Partir du Pendu ou de 4 en ligne donne tout de suite le mode en ligne (PeerJS, avec un préfixe de salle propre au jeu), le journal, la discussion et les deux langues.
-2. **Les deux langues** : charger `../js/i18n.js`, écrire les textes dans le `js/strings.js` du jeu (une liste en français, une en anglais, mêmes clés) et marquer la page avec `data-t` (texte), `data-th` (HTML), `data-tp` (placeholder) et `data-ta` (aria-label).
+2. **Le style et les langues** : charger `../css/base.css` avant le style du jeu, puis `../js/i18n.js`, écrire les textes dans le `js/strings.js` du jeu (une liste en français, une en anglais, mêmes clés) et marquer la page avec `data-t` (texte), `data-th` (HTML), `data-tp` (placeholder) et `data-ta` (aria-label).
 3. **Le lien retour** dans l'en-tête : `<a class="hub-link" id="hubLink" href="../" data-t="hub">← Tous les jeux</a>`.
 4. **La carte dans le hub** : une entrée dans [js/games.js](js/games.js), dans l'ordre d'affichage :
 

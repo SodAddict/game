@@ -2,16 +2,22 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'inline-speculation-rules'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Le Pendu</title>
 <meta name="description" content="Jeu du pendu à plusieurs : sur le même écran ou en ligne avec vos amis, mot secret ou mot au hasard par thème.">
 <meta name="claude:search" content="Jeu du pendu en français et en anglais (hangman) à plusieurs, sur le même écran ou en ligne avec un code de salle : un meneur choisit un mot secret ou en tire un au hasard par thème, puis les joueurs proposent des lettres chacun leur tour. Style cahier d'écolier à lignes bleues, potence dessinée à la main, clavier AZERTY ou QWERTY et tableau des scores. Aussi appelé jeu de lettres, jeu de mots entre amis.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c2e6e'/%3E%3Cpath d='M16 54h30M22 54V10h24v8' stroke='%23fbfaf4' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='46' cy='26' r='7' stroke='%23ff5d6a' stroke-width='4' fill='none'/%3E%3Cpath d='M46 33v12M46 37l-6 6M46 37l6 6' stroke='%23ff5d6a' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=202612231500">
+<link rel="preload" href="../fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/base.css?v=202612231700">
+<link rel="stylesheet" href="css/style.css?v=202612231700">
+<script defer src="../js/i18n.js?v=202612231700"></script>
+<script defer src="js/strings.js?v=202612231700"></script>
+<script defer src="js/words.js?v=202612231700"></script>
+<script defer src="js/words-en.js?v=202612231700"></script>
+<script defer src="js/game.js?v=202612231700"></script>
+<script type="speculationrules">{"prerender":[{"where":{"selector_matches":".hub-link"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <div class="wrap">
@@ -254,10 +260,5 @@
   </form>
 </aside>
 
-<script src="../js/i18n.js?v=202612231500"></script>
-<script src="js/strings.js?v=202612231500"></script>
-<script src="js/words.js?v=202612231500"></script>
-<script src="js/words-en.js?v=202612231500"></script>
-<script src="js/game.js?v=202612231500"></script>
 </body>
 </html>
