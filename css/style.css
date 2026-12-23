@@ -1,0 +1,67 @@
+:root{color-scheme:light dark;
+  --paper:light-dark(#fbfaf4,#141a2e);--line:light-dark(#d3e1f2,#1f2844);
+  --ink:light-dark(#1c2e6e,#e6ebfa);--muted:light-dark(#56628c,#9ba7c9);
+  --red:light-dark(#d62839,#ff5d6a);--card:light-dark(#ffffff,#1b2240);
+  --hl:#ffe14d;--hlink:#1b1b1b;--edge:light-dark(#c4d2e8,#2e3a60);
+  --blue:light-dark(#2456c9,#6f9bff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+  background:var(--paper) repeating-linear-gradient(to bottom,transparent 0 31px,var(--line) 31px 32px)}
+body::before{content:"";position:fixed;inset:0 auto 0 clamp(14px,4vw,56px);width:2px;background:var(--red);opacity:.55;pointer-events:none}
+h1,h2,h3{font-family:"Patrick Hand","Comic Sans MS",cursive;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:16px clamp(16px,4vw,32px) 48px clamp(28px,7vw,88px)}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:8px 8px}
+header h1{font-size:clamp(40px,7vw,60px)}
+header h1 i{color:var(--red);font-style:normal}
+#langBtn{margin-inline-start:auto;min-width:52px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);font-weight:800}
+.btn:hover{background:var(--line)}
+.btn.main{background:var(--ink);color:var(--paper)}
+.muted{color:var(--muted)}
+.hl{background:var(--hl);color:var(--hlink);padding:0 .2em;border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero{margin:8px 0 28px;max-width:720px}
+.hero h2{font-size:clamp(32px,5.5vw,50px)}
+.hero p{margin:10px 0 0;font-size:18px}
+
+.games{list-style:none;margin:0;padding:0;display:grid;gap:24px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.game>a,.game.soon{display:flex;flex-direction:column;height:100%;color:inherit;text-decoration:none;background:var(--card);border:2px solid var(--edge);border-radius:18px;box-shadow:4px 5px 0 var(--edge);overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+.game>a:hover,.game>a:focus-visible{transform:translate(-2px,-3px) rotate(-.4deg);box-shadow:7px 9px 0 var(--edge);border-color:var(--ink)}
+.game>a:hover .btn.main{filter:brightness(1.15)}
+.game.soon{border-style:dashed;box-shadow:none;background:transparent}
+.game .art{background:var(--paper);border-bottom:2px solid var(--edge);padding:14px 20px}
+.game.soon .art{border-bottom-style:dashed}
+.game .body{display:grid;gap:10px;align-content:start;padding:18px 20px 22px;flex:1}
+.game .body .btn{justify-self:start;margin-top:4px}
+.game h2{font-size:36px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.game p{margin:0}
+.players{font-weight:800}
+.badge{font-family:Nunito,sans-serif;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--hl);color:var(--hlink)}
+.badge.soon{background:transparent;color:var(--muted);border:2px solid var(--edge)}
+.modes{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.modes li{font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;border:2px solid var(--red);color:var(--red)}
+footer{margin-top:36px;font-size:14px;max-width:640px}
+
+/* dessins des cartes */
+.art svg{display:block;width:100%;max-width:260px;height:auto;margin-inline:auto}
+.art .ink{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.art .red{fill:none;stroke:var(--red);stroke-width:3.5;stroke-linecap:round}
+.art .line{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.art .txt{font-family:"Patrick Hand",cursive;font-size:16px;fill:var(--ink)}
+.art .frame{fill:var(--card);stroke:var(--ink);stroke-width:2.5}
+.art .frame.dash{fill:none;stroke:var(--muted);stroke-dasharray:6 5}
+.art .holed{fill:var(--paper);stroke:var(--edge);stroke-width:1;stroke-dasharray:2 1.5}
+.art .redd{fill:var(--red);stroke:color-mix(in srgb,var(--red) 62%,#000);stroke-width:1}
+.art .blued{fill:var(--blue);stroke:color-mix(in srgb,var(--blue) 62%,#000);stroke-width:1}
+.art .yeld{fill:var(--hl);opacity:.8}
+.art .win{fill:none;stroke:var(--hl);stroke-width:4;stroke-linecap:round}
+
+@media(max-width:600px){
+  body::before{left:10px}
+  .wrap{padding:10px 12px 32px 22px}
+  .games{gap:18px}
+  .game h2{font-size:32px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
