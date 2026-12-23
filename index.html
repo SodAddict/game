@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 en ligne</title>
+<meta name="description" content="Aligne 4 pions avant ton adversaire : sur le même écran, contre l'ordinateur ou en ligne avec tes amis.">
+<meta name="claude:search" content="Jeu de 4 en ligne en français : on lâche des pions dans une grille verticale, le premier qui en aligne quatre gagne. Sur le même écran, contre l'ordinateur (3 niveaux) ou en ligne avec un code de salle, à plusieurs avec rotation « le gagnant reste ». Style cahier d'écolier, pions rouges et bleus dessinés à la main, tableau des scores, journal et discussion. Aussi appelé quatre à la suite, jeu d'alignement, connect four.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c2e6e'/%3E%3Cg fill='none' stroke='%23fbfaf4' stroke-width='2.5' opacity='.5'%3E%3Ccircle cx='18' cy='18' r='7'/%3E%3Ccircle cx='46' cy='46' r='7'/%3E%3Ccircle cx='46' cy='18' r='7'/%3E%3C/g%3E%3Ccircle cx='18' cy='46' r='8' fill='%23ff5d6a'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff5d6a'/%3E%3Ccircle cx='32' cy='46' r='8' fill='%236f9bff'/%3E%3Cpath d='M12 52 52 12' stroke='%23ffe14d' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=202612231030">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>4 en ligne<span>.</span></h1>
+    <span id="net" hidden></span>
+    <span id="info"></span>
+    <button class="btn" id="journalBtn" hidden>Journal</button>
+    <button class="btn" id="quit" hidden>Quitter la partie</button>
+  </header>
+
+  <!-- Accueil -->
+  <section id="s-setup">
+    <div class="hero">
+      <div class="art" id="heroArt"></div>
+      <h2>Aligne <span class="hl">quatre pions</span> avant l'autre.</h2>
+      <details id="rulesBox">
+        <summary>Règles du jeu</summary>
+        <ul class="rules">
+          <li>Chacun son tour, on lâche un pion dans une colonne : il tombe tout en bas.</li>
+          <li>Le premier qui aligne <b>4 pions</b>, à l'horizontale, à la verticale ou en diagonale, gagne la manche. Grille pleine : match nul.</li>
+          <li>Victoire <b>+3</b>, match nul <b>+1</b> chacun.</li>
+          <li>Seul ? Joue contre l'ordinateur, avec 3 niveaux.</li>
+          <li>À plus de deux : <b>le gagnant reste</b>, le perdant passe derrière et le suivant entre en jeu.</li>
+          <li>En ligne : l'hôte crée une salle et partage le code ou le lien, chacun joue depuis son appareil.</li>
+        </ul>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab" role="tab" data-m="local" id="tabLocal">Sur ce même écran</button>
+        <button class="tab" role="tab" data-m="online" id="tabOnline">En ligne, à distance</button>
+      </div>
+
+      <div id="onlineIntro">
+        <div class="field" style="margin:0">
+          <label for="oname">Ton prénom</label>
+          <input type="text" id="oname" maxlength="16" placeholder="Prénom" autocomplete="off">
+        </div>
+        <div class="split">
+          <div>
+            <h3>Créer une salle</h3>
+            <p class="muted">Tu deviens l'hôte : tu partages le code à tes amis et tu lances la partie.</p>
+            <button class="btn main" id="ocreate">Créer une salle</button>
+          </div>
+          <div>
+            <h3>Rejoindre</h3>
+            <div class="field" style="margin:0">
+              <label for="ocode">Code de la salle</label>
+              <input type="text" id="ocode" maxlength="5" placeholder="ex. : K7MPQ" autocomplete="off">
+            </div>
+            <button class="btn" id="ojoin">Rejoindre</button>
+          </div>
+        </div>
+        <p class="err" id="ostatus"></p>
+      </div>
+
+      <div id="roomBox">
+        <p class="muted">Code de la salle, à donner à tes amis :</p>
+        <div class="code" id="rcode"></div>
+        <div class="row" id="linkRow">
+          <input type="text" id="rlink" readonly aria-label="Lien d'invitation">
+          <button class="btn" id="rcopy">Copier le lien</button>
+        </div>
+      </div>
+
+      <div id="playersBox">
+        <h2 style="font-size:36px">Les joueurs</h2>
+        <ul id="plist"></ul>
+        <div class="row" id="addRow">
+          <div class="field" style="margin:0">
+            <label for="pname">Ajouter un joueur</label>
+            <input type="text" id="pname" maxlength="16" placeholder="Prénom" autocomplete="off">
+          </div>
+          <button class="btn" id="padd">Ajouter</button>
+        </div>
+        <p class="err" id="perr"></p>
+      </div>
+
+      <div id="optsBox">
+        <div class="opts">
+          <div class="field" style="margin:0">
+            <label for="size">Grille</label>
+            <select id="size">
+              <option value="7x6">7 × 6 (classique)</option>
+              <option value="9x7">9 × 7 (grande)</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label for="laps">Durée de la partie</label>
+            <select id="laps"></select>
+          </div>
+          <div class="field" style="margin:0" id="levelField">
+            <label for="level">Niveau de l'ordinateur</label>
+            <select id="level">
+              <option value="1">Facile</option>
+              <option value="2">Moyen</option>
+              <option value="3">Difficile</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn main" id="start" style="width:100%">Commencer la partie</button>
+        <p class="muted" id="waitTxt">En attente que l'hôte lance la partie…</p>
+        <div class="btns" style="margin-top:10px"><button class="btn ghost" id="leaveRoom">Quitter la salle</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jeu -->
+  <section id="s-play" hidden>
+    <div class="card stage">
+      <div id="match"></div>
+      <div class="frame">
+        <div id="grid"></div>
+        <svg id="winLine" aria-hidden="true" preserveAspectRatio="none"></svg>
+      </div>
+      <p class="muted keys-help">Clique sur une colonne, ou tape son numéro au clavier (flèches et Entrée marchent aussi).</p>
+    </div>
+    <div class="side">
+      <div id="turn" aria-live="polite"></div>
+      <p id="spect" class="muted"></p>
+      <div class="card pause" id="pauseBox" hidden>
+        <p id="pauseTxt" style="margin:0"></p>
+        <button class="btn" id="forfeit">Donner la victoire à l'autre joueur</button>
+      </div>
+      <div class="card result" id="result" hidden>
+        <h3 id="rTitle"></h3>
+        <p class="muted" id="rSub" style="margin:0"></p>
+        <ul class="deltas" id="rDeltas"></ul>
+        <button class="btn main" id="rNext"></button>
+      </div>
+      <ul id="log"></ul>
+      <p id="queue" class="muted"></p>
+      <div><button class="btn ghost" id="resign">Abandonner la manche</button></div>
+    </div>
+    <div class="scores" id="scores"></div>
+  </section>
+
+  <!-- Fin -->
+  <section id="s-end" hidden>
+    <h2 id="endTitle"></h2>
+    <div class="card rank" id="rank"></div>
+    <div class="btns" style="justify-content:start">
+      <button class="btn main" id="again">Rejouer avec les mêmes joueurs</button>
+      <button class="btn" id="newgame">Changer les joueurs</button>
+      <button class="btn" id="endJournal">Voir le journal de la partie</button>
+    </div>
+    <p class="muted" id="endWait"></p>
+  </section>
+</div>
+
+<div class="overlay" id="journal" hidden>
+  <div class="card jcard" role="dialog" aria-labelledby="jTitle">
+    <div class="jhead">
+      <h2 id="jTitle">Journal de la partie</h2>
+      <span class="muted" id="jCount"></span>
+    </div>
+    <ol id="jList"></ol>
+    <div class="btns">
+      <button class="btn" id="jCopy">Copier le journal</button>
+      <button class="btn main" id="jClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirm" hidden>
+  <div class="card">
+    <h2 id="cfTitle">Quitter la partie ?</h2>
+    <p class="muted" style="margin:0" id="cfSub"></p>
+    <div class="btns">
+      <button class="btn" id="cfNo">Continuer à jouer</button>
+      <button class="btn main" id="cfYes">Quitter</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="notice" hidden>
+  <div class="card">
+    <h2 id="nTitle"></h2>
+    <p class="muted" style="margin:0" id="nSub"></p>
+    <div class="btns"><button class="btn main" id="nOk">D'accord</button></div>
+  </div>
+</div>
+
+<button id="chatBtn" class="chat-btn" hidden>Discussion <span id="chatBadge" hidden></span></button>
+<button id="chatPeek" class="chat-peek" hidden></button>
+<aside id="chat" hidden aria-label="Discussion">
+  <header>
+    <h3>Discussion</h3>
+    <button class="btn ghost" id="chatClose">Fermer</button>
+  </header>
+  <ol id="chatList" aria-live="polite"></ol>
+  <div id="emoPop" hidden role="dialog" aria-label="Émojis"></div>
+  <form id="chatForm">
+    <button class="btn emo-btn" type="button" id="emoBtn" aria-label="Insérer un émoji" aria-expanded="false">😊</button>
+    <input type="text" id="chatInput" maxlength="200" autocomplete="off" placeholder="Écris un message…" aria-label="Message">
+    <button class="btn main" type="submit">Envoyer</button>
+  </form>
+</aside>
+
+<script src="js/engine.js?v=202612231030"></script>
+<script src="js/game.js?v=202612231030"></script>
+</body>
+</html>
